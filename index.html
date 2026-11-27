@@ -18,7 +18,7 @@
 <link rel="preload" as="image" href="assets/web/01-bg.webp" type="image/webp">
 <link rel="preload" as="image" href="assets/web/card-invitation.webp?v=3" type="image/webp">
 <link rel="preload" as="image" href="assets/web/s1-flower-tl.webp" type="image/webp">
-<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
 
@@ -31,53 +31,48 @@
 </div>
 
 <!-- ============================== Section 1 · envelope intro (fixed overlay until opened) -->
+<!-- Laid out like 01-envelope.png (941x1672): lettering cut from the image, envelope built in
+     HTML/CSS so its flap can open in 3D, flowers cut out so they can sway. -->
 <section id="intro" class="intro" aria-label="Invitation envelope">
   <picture class="sec-bg">
     <source srcset="assets/web/01-bg.webp" type="image/webp">
     <img src="assets/web/01-bg.jpg" alt="" decoding="async">
   </picture>
-  <div class="flowers-anchor intro-tl" data-flowers="s1:tl"></div>
+  <div class="intro-tl" data-flowers="s1:tl"></div>
 
-  <div class="intro-inner">
-    <h1 class="intro-names">
-      <span class="script rv r-script" data-intro="1">Aaliya <span class="et">&amp;</span> Anas</span>
-      <span class="divider rv r-draw" data-intro="2" aria-hidden="true">
-        <svg viewBox="0 0 220 14"><path d="M4 7H92" /><path d="M128 7h88"/><path d="M110 1.5l4.5 5.5-4.5 5.5-4.5-5.5z" class="fill"/><circle cx="98" cy="7" r="1.8" class="fill"/><circle cx="122" cy="7" r="1.8" class="fill"/></svg>
-      </span>
-      <span class="script rv r-script" data-intro="3">Amaan <span class="et">&amp;</span> Deeba</span>
-    </h1>
+  <div class="intro-box" data-w="941" data-h="1672">
+    <h1 class="sr-only">Aaliya &amp; Anas · Amaan &amp; Deeba</h1>
+    <div class="pieces" data-text-pieces="s1t" aria-hidden="true"></div>
 
     <div class="env-stage">
       <div class="env-fly">
-        <div class="env-float">
-          <div class="envelope" role="button" tabindex="0" aria-label="Open the invitation">
-            <div class="env-back"></div>
-            <div class="card-clip">
-              <div class="card">
-                <picture>
-                  <source srcset="assets/web/card-invitation.webp?v=3" type="image/webp">
-                  <img src="assets/web/card-invitation.jpg?v=3" alt="" decoding="async">
-                </picture>
-              </div>
+        <div class="envelope" role="button" tabindex="0" aria-label="Open the invitation">
+          <div class="env-back"></div>
+          <div class="card-clip">
+            <div class="card">
+              <picture>
+                <source srcset="assets/web/card-invitation.webp?v=3" type="image/webp">
+                <img src="assets/web/card-invitation.jpg?v=3" alt="" decoding="async">
+              </picture>
             </div>
-            <div class="env-pocket">
-              <svg viewBox="0 0 713 487" preserveAspectRatio="none" aria-hidden="true">
-                <path class="pk-side" d="M0 0 L318 262 Q356 286 395 262 L713 0 V487 H0Z"/>
-                <path class="pk-bottom" d="M0 487 L322 268 Q356 248 391 268 L713 487Z"/>
-                <path class="pk-line" d="M2 485 L322 268 Q356 248 391 268 L711 485"/>
-                <path class="pk-line faint" d="M2 2 L318 262 M711 2 L395 262"/>
-              </svg>
+          </div>
+          <div class="env-pocket">
+            <svg viewBox="0 0 713 487" preserveAspectRatio="none" aria-hidden="true">
+              <path class="pk-side" d="M0 0 L318 262 Q356 286 395 262 L713 0 V487 H0Z"/>
+              <path class="pk-bottom" d="M0 487 L322 268 Q356 248 391 268 L713 487Z"/>
+              <path class="pk-line" d="M2 485 L322 268 Q356 248 391 268 L711 485"/>
+              <path class="pk-line faint" d="M2 2 L318 262 M711 2 L395 262"/>
+            </svg>
+          </div>
+          <div class="env-flap">
+            <div class="flap-face flap-front">
+              <svg viewBox="0 0 713 300" preserveAspectRatio="none" aria-hidden="true"><path d="M1 1 L330 286 Q356 304 383 286 L712 1"/></svg>
             </div>
-            <div class="env-flap">
-              <div class="flap-face flap-front">
-                <svg viewBox="0 0 713 300" preserveAspectRatio="none" aria-hidden="true"><path d="M1 1 L330 286 Q356 304 383 286 L712 1"/></svg>
-              </div>
-              <div class="flap-face flap-back"></div>
-            </div>
+            <div class="flap-face flap-back"></div>
             <div class="seal"><svg viewBox="0 0 100 100" class="seal-svg" data-seal></svg></div>
           </div>
-          <div class="flowers-anchor env-flowers" data-flowers="s1:ml,br"></div>
         </div>
+        <div class="flowers-anchor env-flowers" data-flowers="s1:ml,br"></div>
       </div>
     </div>
     <p class="tap-hint" aria-hidden="true"><span>Tap to open</span></p>
@@ -90,7 +85,7 @@
 <main id="main" class="col">
 
   <!-- Section 2 · invitation -->
-  <section class="sec s2" id="invitation" aria-label="Invitation">
+  <section class="sec s2" id="invitation" aria-label="Invitation" data-w="1080" data-h="1920">
     <div class="art" data-w="1080" data-h="1920">
       <picture class="art-bg">
         <source srcset="assets/web/02-bg.webp" type="image/webp">
@@ -110,28 +105,25 @@
     </div>
   </section>
 
-  <!-- Section 3 · save the date -->
-  <section class="sec s3" id="save-the-date" aria-label="Save the date">
+  <!-- Section 3 · save the date (laid out like 03-save-the-date.jpg) -->
+  <section class="sec box s3" id="save-the-date" aria-label="Save the date" data-w="1080" data-h="1920" style="--W:1080;--H:1920">
     <picture class="sec-bg">
       <source srcset="assets/web/03-bg.webp" type="image/webp">
       <img src="assets/web/03-bg.jpg" alt="" decoding="async" loading="lazy">
     </picture>
-    <div class="content s3-content">
-      <h2 class="std-title">
-        <span class="script l1 rv r-script">Save the celebration</span>
-        <span class="script l2 rv r-script">date !</span>
-      </h2>
-      <div class="scratch-wrap rv r-fade">
-        <p class="the-date"><span class="dd">20<sup>th</sup></span> <span class="mm">December</span> <span class="yy">2026</span></p>
-        <canvas class="scratch" tabindex="0" role="button" aria-label="Scratch card hiding the date. Press Enter to reveal."></canvas>
-      </div>
-      <p class="monogram" aria-label="Monogram A A D A"><span>A|A</span><span>D|A</span></p>
-    </div>
-    <picture class="lace lace-band rv r-left">
+    <picture class="lace rv r-left" data-place="s3:lace-top">
       <source srcset="assets/web/lace-lavender.webp" type="image/webp">
       <img src="assets/web/lace-lavender.png" alt="" decoding="async" loading="lazy">
     </picture>
-    <div class="countdown rv r-fade" aria-live="polite">
+    <picture class="lace rv r-right" data-place="s3:lace-bottom">
+      <source srcset="assets/web/lace-lavender.webp" type="image/webp">
+      <img src="assets/web/lace-lavender.png" alt="" decoding="async" loading="lazy">
+    </picture>
+    <div class="pieces" data-text-pieces="s3" aria-hidden="true"></div>
+    <div class="scratch-wrap" data-place-text="s3-date" data-pad="30">
+      <canvas class="scratch" tabindex="0" role="button" aria-label="Scratch card hiding the date. Press Enter to reveal."></canvas>
+    </div>
+    <div class="countdown at rv r-fade" style="--x:70;--y:1160;--w:940" aria-live="polite">
       <div class="cd-grid">
         <div class="cd-unit" data-unit="days"><div class="cd-val"><span>00</span></div><div class="cd-lab">Days</div></div>
         <div class="cd-unit" data-unit="hours"><div class="cd-val"><span>00</span></div><div class="cd-lab">Hours</div></div>
@@ -140,105 +132,93 @@
       </div>
       <p class="cd-done script" hidden>The celebration has begun ✦</p>
     </div>
-    <p class="script days-away rv r-script">Days away from forever, InshaAllah.</p>
-    <p class="credit credit-left">@BESPOKEDESIGNS._</p>
-    <picture class="lace lace-edge lace-edge-bottom rv r-right">
-      <source srcset="assets/web/lace-lavender.webp" type="image/webp">
-      <img src="assets/web/lace-lavender.png" alt="" decoding="async" loading="lazy">
-    </picture>
+    <div class="sr-only">
+      <h2>Save the celebration date!</h2>
+      <p>20th December 2026</p>
+      <p>Days away from forever, InshaAllah.</p>
+    </div>
   </section>
 
-  <!-- Section 4 · venue -->
-  <section class="sec s4" id="venue" aria-label="Venue">
+  <!-- Section 4 · venue (laid out like 04-venue.jpg, with a row of buttons added above the bottom lace) -->
+  <section class="sec box s4" id="venue" aria-label="Venue" data-w="1080" data-h="2180" style="--W:1080;--H:2180">
     <picture class="sec-bg">
       <source srcset="assets/web/04-bg.webp" type="image/webp">
       <img src="assets/web/04-bg.jpg" alt="" decoding="async" loading="lazy">
     </picture>
-    <picture class="lace lace-edge lace-edge-top rv r-left">
+    <picture class="lace rv r-left" data-place="s4:lace-top">
       <source srcset="assets/web/lace-lavender.webp" type="image/webp">
       <img src="assets/web/lace-lavender.png" alt="" decoding="async" loading="lazy">
     </picture>
-    <div class="content s4-content">
-      <h2 class="chapter">
-        <span class="script the rv r-script">The</span>
-        <span class="script nc rv r-script">Next Chapter</span>
-      </h2>
-      <div class="medallion rv r-scale">
-        <picture>
-          <source srcset="assets/web/medallion.webp" type="image/webp">
-          <img src="assets/web/medallion.png" alt="Illustration of the ballroom with a crystal chandelier" decoding="async" loading="lazy">
-        </picture>
-        <div class="sweep" aria-hidden="true"></div>
-        <div class="twinkles" aria-hidden="true">
-          <i style="--x:39%;--y:17%;--t:0s"></i><i style="--x:46%;--y:14.5%;--t:1.1s"></i>
-          <i style="--x:54%;--y:14.5%;--t:.5s"></i><i style="--x:61%;--y:17%;--t:1.7s"></i>
-          <i style="--x:50%;--y:29%;--t:.8s"></i><i style="--x:44%;--y:24%;--t:2.3s"></i>
-          <i style="--x:56.5%;--y:24.5%;--t:1.4s"></i>
-        </div>
+    <div class="medallion rv r-scale" data-place="s4:medallion">
+      <picture>
+        <source srcset="assets/web/medallion.webp" type="image/webp">
+        <img src="assets/web/medallion.png" alt="Illustration of the ballroom with a crystal chandelier" decoding="async" loading="lazy">
+      </picture>
+      <div class="sweep" aria-hidden="true"></div>
+      <div class="twinkles" aria-hidden="true">
+        <i style="--x:39%;--y:17%;--t:0s"></i><i style="--x:46%;--y:14.5%;--t:1.1s"></i>
+        <i style="--x:54%;--y:14.5%;--t:.5s"></i><i style="--x:61%;--y:17%;--t:1.7s"></i>
+        <i style="--x:50%;--y:29%;--t:.8s"></i><i style="--x:44%;--y:24%;--t:2.3s"></i>
+        <i style="--x:56.5%;--y:24.5%;--t:1.4s"></i>
       </div>
-      <p class="venue-date" aria-label="20th December 2026">
-        <span class="vd-20 rv r-script">20</span><span class="vd-th rv r-fade">th</span><span class="vd-dec rv r-script">december</span><span class="vd-yr rv r-fade">2026</span>
-      </p>
-      <p class="script vd-time rv r-script">8:30 pm onwards</p>
-      <p class="caps venue-addr rv r-caps">Kohinoor Marriage Lawn,<br>Veera Desai Road, Andheri West.</p>
-      <div class="actions rv r-fade">
-        <a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=Kohinoor+Marriage+Lawn+Veera+Desai+Road+Andheri+West+Mumbai" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/></svg>
-          <span>Open in Maps</span>
-        </a>
-        <div class="cal">
-          <button class="btn" type="button" aria-expanded="false" aria-controls="cal-menu">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M12 12.5v5M9.5 15h5"/></svg>
-            <span>Add to Calendar</span>
-          </button>
-          <div class="cal-menu" id="cal-menu" hidden>
-            <a class="cal-google" href="#" target="_blank" rel="noopener">Google Calendar</a>
-            <a class="cal-ics" href="assets/nikah-walima.ics" download="Aaliya-Anas-Amaan-Deeba.ics">Apple / Outlook (.ics)</a>
-          </div>
+    </div>
+    <div class="pieces" data-text-pieces="s4" aria-hidden="true"></div>
+    <div class="actions at rv r-fade" style="--x:0;--y:1772;--w:1080">
+      <a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=Kohinoor+Marriage+Lawn+Veera+Desai+Road+Andheri+West+Mumbai" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/></svg>
+        <span>Open in Maps</span>
+      </a>
+      <div class="cal">
+        <button class="btn" type="button" aria-expanded="false" aria-controls="cal-menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M12 12.5v5M9.5 15h5"/></svg>
+          <span>Add to Calendar</span>
+        </button>
+        <div class="cal-menu" id="cal-menu" hidden>
+          <a class="cal-google" href="#" target="_blank" rel="noopener">Google Calendar</a>
+          <a class="cal-ics" href="assets/nikah-walima.ics" download="Aaliya-Anas-Amaan-Deeba.ics">Apple / Outlook (.ics)</a>
         </div>
       </div>
     </div>
-    <p class="credit credit-vertical">@BESPOKEDESIGNS._</p>
-    <picture class="lace lace-edge lace-edge-bottom rv r-right">
+    <picture class="lace rv r-right" data-place="s4:lace-bottom" data-dy="260">
       <source srcset="assets/web/lace-lavender.webp" type="image/webp">
       <img src="assets/web/lace-lavender.png" alt="" decoding="async" loading="lazy">
     </picture>
+    <div class="sr-only">
+      <h2>The Next Chapter</h2>
+      <p>20th December 2026, 8:30 pm onwards</p>
+      <p>Kohinoor Marriage Lawn, Veera Desai Road, Andheri West.</p>
+    </div>
   </section>
 
-  <!-- Section 5 · closing -->
-  <section class="sec s5" id="closing" aria-label="Closing">
+  <!-- Section 5 · closing (laid out like 05-closing.jpg) -->
+  <section class="sec box s5" id="closing" aria-label="Closing" data-w="1080" data-h="1920" style="--W:1080;--H:1920">
     <picture class="sec-bg">
       <source srcset="assets/web/05-bg.webp" type="image/webp">
       <img src="assets/web/05-bg.jpg" alt="" decoding="async" loading="lazy">
     </picture>
-    <picture class="lace lace-white lace-top-5">
+    <picture class="lace lace-white lace-front" data-place="s5:lace-top">
       <source srcset="assets/web/lace-white.webp" type="image/webp">
       <img src="assets/web/lace-white.png" alt="" decoding="async" loading="lazy">
     </picture>
-    <div class="sign-stage">
-      <div class="sign">
-        <picture>
-          <source srcset="assets/web/sign.webp" type="image/webp">
-          <img src="assets/web/sign.png" alt="" decoding="async" loading="lazy">
-        </picture>
-        <div class="sign-text">
-          <p class="script sg rv r-script">Aaliya <span class="et">&amp;</span> Anas</p>
-          <p class="script sg rv r-script">Deeba <span class="et">&amp;</span> Amaan</p>
-          <p class="ar sg-ar rv r-fade" lang="ar" dir="rtl">في الدنيا والآخرة</p>
-          <p class="script sg-quote rv r-script">“in this world and the next”</p>
-          <span class="divider sg-div rv r-draw" aria-hidden="true">
-            <svg viewBox="0 0 220 14"><path d="M4 7H96"/><path d="M124 7h92"/><path d="M110 2.5l4.5 4.5-4.5 4.5-4.5-4.5z" class="fill"/></svg>
-          </span>
-          <p class="caps sg-await rv r-caps">Awaiting your presence</p>
-          <p class="script sg sg-fam rv r-script">Latif’s <span class="et">&amp;</span> Kapadia’s</p>
-        </div>
-      </div>
+    <div class="sign" data-place="s5:sign">
+      <picture>
+        <source srcset="assets/web/sign.webp" type="image/webp">
+        <img src="assets/web/sign.png" alt="" decoding="async" loading="lazy">
+      </picture>
+      <div class="pieces" data-text-pieces="s5" data-frame="s5:sign" aria-hidden="true"></div>
     </div>
-    <p class="credit credit-left">@BESPOKEDESIGNS._</p>
-    <picture class="lace lace-white lace-bottom-5">
+    <div class="pieces" data-text-pieces="s5" data-only="credit" aria-hidden="true"></div>
+    <picture class="lace lace-white" data-place="s5:lace-bottom">
       <source srcset="assets/web/lace-white.webp" type="image/webp">
       <img src="assets/web/lace-white.png" alt="" decoding="async" loading="lazy">
     </picture>
+    <div class="sr-only">
+      <p>Aaliya &amp; Anas, Deeba &amp; Amaan</p>
+      <p lang="ar">في الدنيا والآخرة</p>
+      <p>"in this world and the next"</p>
+      <p>Awaiting your presence</p>
+      <p>Latif's &amp; Kapadia's</p>
+    </div>
   </section>
 </main>
 
@@ -247,10 +227,10 @@
 </button>
 <audio id="bgm" src="assets/audio/love-story-piano.mp3" loop preload="auto"></audio>
 
-<script src="js/art-data.js?v=4"></script>
-<script src="js/sparkles.js?v=4"></script>
-<script src="js/scratch.js?v=4"></script>
-<script src="js/countdown.js?v=4"></script>
-<script src="js/main.js?v=4"></script>
+<script src="js/art-data.js?v=6"></script>
+<script src="js/sparkles.js?v=6"></script>
+<script src="js/scratch.js?v=6"></script>
+<script src="js/countdown.js?v=6"></script>
+<script src="js/main.js?v=6"></script>
 </body>
 </html>

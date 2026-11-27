@@ -499,16 +499,16 @@ S2_TEXT_EXCLUDE = [
 ]
 
 
-def s2_text():
+def extract_text(sec, orig, plate, specs, excludes=()):
+    """Cut each line of lettering out of an original image (difference against its text-free
+    plate) and save it as its own transparent piece. Returns piece positions in image pixels."""
     TEXT.mkdir(parents=True, exist_ok=True)
-    orig = load("02-invitation.jpg")
-    plate = cv2.imdecode(np.fromfile(str(CLEAN / "02-bg.jpg"), np.uint8), cv2.IMREAD_COLOR).astype(np.float32)
     H, W = orig.shape[:2]
     de = delta_e(orig, plate)
     zone = np.zeros((H, W), np.uint8)
-    for _, (x0, y0, x1, y1), _ in S2_TEXT:
+    for _, (x0, y0, x1, y1), _ in specs:
         zone[y0:y1, x0:x1] = 255
-    for x0, y0, x1, y1 in S2_TEXT_EXCLUDE:   # frame / flower bits that differ from the plate
+    for x0, y0, x1, y1 in excludes:          # frame / flower bits that differ from the plate
         zone[y0:y1, x0:x1] = 0
     full = np.percentile(de[(zone > 0) & (de > 6)], 92)
     alpha = np.clip((de - 3.0) / (full * 0.9 - 3.0), 0, 1) * (zone > 0)
@@ -518,32 +518,133 @@ def s2_text():
     n, lab, stats, cents = cv2.connectedComponentsWithStats(ink, 8)
     owner = np.full(n, -1)
     for i in range(1, n):
+        if stats[i, cv2.CC_STAT_AREA] < 6:
+            continue
         cx, cy = cents[i]
-        for k, (_, (x0, y0, x1, y1), _) in enumerate(S2_TEXT):
+        for k, (_, (x0, y0, x1, y1), _) in enumerate(specs):
             if x0 <= cx < x1 and y0 <= cy < y1:
                 owner[i] = k
                 break
     fg = unpremultiply(orig, alpha, plate)
     out = []
-    for k, (name, _, kind) in enumerate(S2_TEXT):
+    for k, (name, _, kind) in enumerate(specs):
         ids = np.where(owner == k)[0]
         mask = np.isin(lab, ids)
         mask = cv2.dilate(mask.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
         a = alpha * mask
         ys, xs = np.where(a > 0.02)
         if not len(xs):
+            print("  no ink for", sec, name)
             continue
         x0, y0 = max(xs.min() - 2, 0), max(ys.min() - 2, 0)
         x1, y1 = min(xs.max() + 3, W), min(ys.max() + 3, H)
         rgba = np.dstack([np.clip(fg[y0:y1, x0:x1, ::-1], 0, 255).astype(np.uint8),
                           np.clip(a[y0:y1, x0:x1] * 255, 0, 255).astype(np.uint8)])
         im = Image.fromarray(rgba, "RGBA")
-        src = f"s2-{name}"
+        src = f"{sec}-{name}"
         im.save(TEXT / f"{src}.png", optimize=True)
         im.save(WEB / f"text-{src}.webp", quality=90, method=6)
         im.save(WEB / f"text-{src}.png", optimize=True)
         out.append({"src": src, "kind": kind, "x": int(x0), "y": int(y0), "w": int(x1 - x0), "h": int(y1 - y0)})
     return out
+
+
+def read_clean(name):
+    return cv2.imdecode(np.fromfile(str(CLEAN / name), np.uint8), cv2.IMREAD_COLOR).astype(np.float32)
+
+
+def s2_text():
+    return extract_text("s2", load("02-invitation.jpg"), read_clean("02-bg.jpg"), S2_TEXT, S2_TEXT_EXCLUDE)
+
+
+# kinds: script = hand-written sweep, caps = fade up, fade, draw = grows from the centre,
+#        static = always shown, mono = shown after the scratch card is cleared
+S1_TEXT = [
+    ("names-1", (215, 375, 780, 475), "script"),
+    ("divider", (280, 495, 710, 535), "draw"),
+    ("names-2", (185, 540, 790, 640), "script"),
+]
+S3_TEXT = [
+    ("title-1", (170, 38, 908, 174), "script"),
+    ("title-2", (588, 172, 862, 258), "script"),
+    ("date", (128, 368, 928, 472), "static"),
+    ("monogram", (488, 538, 598, 644), "mono"),
+    ("days", (38, 1438, 1034, 1538), "script"),
+    ("credit", (138, 1586, 424, 1632), "static"),
+]
+S4_TEXT = [
+    ("the", (188, 266, 414, 452), "script"),
+    ("chapter", (278, 378, 968, 560), "script"),
+    ("credit", (18, 848, 82, 1178), "static"),
+    ("d20", (252, 1390, 404, 1504), "script"),
+    ("th", (398, 1386, 464, 1450), "fade"),
+    ("december", (366, 1444, 750, 1550), "script"),
+    ("y2026", (698, 1396, 844, 1484), "fade"),
+    ("time", (288, 1538, 778, 1628), "script"),
+    ("addr-1", (252, 1638, 834, 1694), "caps"),
+    ("addr-2", (192, 1694, 878, 1748), "caps"),
+]
+S5_TEXT = [
+    ("names-1", (215, 688, 875, 808), "script"),
+    ("names-2", (185, 808, 915, 930), "script"),
+    ("arabic", (355, 950, 760, 1036), "fade"),
+    ("quote", (205, 1040, 890, 1125), "script"),
+    ("divider", (410, 1152, 680, 1196), "draw"),
+    ("await", (180, 1218, 912, 1270), "caps"),
+    ("families", (180, 1288, 918, 1420), "script"),
+    ("credit", (140, 1572, 500, 1620), "static"),
+]
+
+
+def plate05():
+    """Image 5 with the lettering on the sign removed (the sign paper is smooth)."""
+    img = load("05-closing.jpg")
+    tm = ink_mask(img, [(170, 668, 925, 1425)], dl=5, dil=3)
+    out = cv2.inpaint(np.clip(img, 0, 255).astype(np.uint8), tm, 6, cv2.INPAINT_TELEA).astype(np.float32)
+    inner = poly_mask(img.shape, [(130, 660), (965, 660), (965, 1445), (130, 1445)])
+    out = paper_fill(out, cv2.bitwise_and(tm, inner), feather=3)
+    keep = np.zeros(img.shape[:2], bool)       # only the sign's text area differs from the original
+    keep[668:1425, 170:925] = True
+    out[~keep] = img[~keep]
+    out[1572:1620, 140:500] = read_clean("05-bg.jpg")[1572:1620, 140:500]   # credit on the lilac
+    return out
+
+
+def locate(cut_name, orig, rows=None, part=None):
+    """Find where a cut-out sits in its original image (alpha-masked template match).
+    rows: search band (y0, y1); part: template rows (r0, r1) to use when the band is cut by the
+    image edge. Returns [x, y, w, h] of the whole cut-out in image pixels."""
+    im = cv2.imdecode(np.fromfile(str(CUT / f"{cut_name}.png"), np.uint8), cv2.IMREAD_UNCHANGED)
+    tpl, a = im[..., :3].astype(np.float32), im[..., 3].astype(np.float32) / 255
+    r0 = 0
+    if part:
+        r0, r1 = part
+        tpl, a = tpl[r0:r1], a[r0:r1]
+    y0, y1 = rows or (0, orig.shape[0])
+    region = np.ascontiguousarray(orig[y0:y1].astype(np.float32))
+    m = np.ascontiguousarray(np.repeat(a[..., None], 3, axis=2))
+    res = cv2.matchTemplate(region, np.ascontiguousarray(tpl), cv2.TM_SQDIFF, mask=m)
+    _, _, loc, _ = cv2.minMaxLoc(res)
+    return [int(loc[0]), int(loc[1] + y0 - r0), int(im.shape[1]), int(im.shape[0])]
+
+
+def sections_data():
+    o1, o3, o4, o5 = (load(n) for n in ("01-envelope.png", "03-save-the-date.jpg", "04-venue.jpg", "05-closing.jpg"))
+    lh = Image.open(CUT / "lace-lavender.png").height
+    return {
+        "s1t": {"W": 941, "H": 1672, "text": extract_text("s1", o1, read_clean("01-bg.jpg"), S1_TEXT)},
+        "s3": {"W": 1080, "H": 1920, "text": extract_text("s3", o3, read_clean("03-bg.jpg"), S3_TEXT),
+               "place": {"lace-top": locate("lace-lavender", o3, (600, 1150)),
+                         "lace-bottom": locate("lace-lavender", o3, (1480, 1920), (0, 300))}},
+        "s4": {"W": 1080, "H": 1920, "text": extract_text("s4", o4, read_clean("04-bg.jpg"), S4_TEXT),
+               "place": {"lace-top": locate("lace-lavender", o4, (0, 420), (lh - 330, lh)),
+                         "medallion": locate("medallion", o4, (520, 1480)),
+                         "lace-bottom": locate("lace-lavender", o4, (1600, 1920), (0, 260))}},
+        "s5": {"W": 1080, "H": 1920, "text": extract_text("s5", o5, plate05(), S5_TEXT),
+               "place": {"lace-top": locate("lace-white", o5, (60, 560)),
+                         "sign": locate("sign", o5, (380, 1540)),
+                         "lace-bottom": locate("lace-white", o5, (1480, 1920), (0, 260))}},
+    }
 
 
 def write_card():
@@ -560,6 +661,7 @@ def write_art_data(info):
         "s1": {"W": 941, "H": 1672, "envelope": [130, 775, 843, 1262], "parts": info},
         "s2": {"W": 1080, "H": 1920, "parts": s2_layout(info), "text": s2_text()},
     }
+    data.update(sections_data())
     (ROOT / "js" / "art-data.js").write_text(
         "/* generated by tools/prep_assets.py - cut-out positions in source-image pixels */\n"
         "window.ART_DATA = " + json.dumps(data) + ";\n")

@@ -175,47 +175,42 @@ button { font: inherit; color: inherit; }
 
 /* =====================================================================
    SECTION 1 · envelope intro
+   The layout box has 01-envelope.png's proportions (941 x 1672); everything inside is
+   placed at its image position. The corner flowers hug the screen corner.
    ===================================================================== */
 .intro {
-  --u: min(var(--cq), .52vh);
+  --bw: min(var(--col), calc(100vh * 941 / 1672));
   position: fixed; top: 0; z-index: 40;
   left: calc(50% - var(--col) / 2);
   width: var(--col); height: 100vh; height: 100svh;
   overflow: hidden;
   background: var(--cream);
-  container-type: inline-size;
   touch-action: none;
-  transition: opacity 1s ease;
+  transition: opacity .8s ease;
 }
+@supports (height: 100svh) { html .intro { --bw: min(var(--col), calc(100svh * 941 / 1672)); } }
 .intro.fade-out { opacity: 0; pointer-events: none; }
 .intro.gone { display: none; }
-.intro-tl { z-index: 1; }
-
-.intro-inner {
-  position: relative; z-index: 3;
-  height: 100%;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: calc(var(--u) * 40) 0 calc(var(--u) * 4);
+.intro-tl {
+  position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none;
+  width: var(--bw); height: calc(var(--bw) * 1672 / 941);
 }
-.intro-names { text-align: center; color: var(--lav); transition: opacity .8s ease, transform 1s var(--ease-out); }
-.intro.opening .intro-names { opacity: 0; transform: translateY(calc(var(--u) * -6)); }
-.intro-names .script { font-size: calc(var(--u) * 10.4); padding: 0 .12em; }
-.intro-names .script { display: block; width: max-content; margin: 0 auto; }
-.intro-names .divider { width: calc(var(--u) * 50); height: calc(var(--u) * 3.2); margin: calc(var(--u) * 3.4) auto calc(var(--u) * 3.8); color: var(--lav); }
+.intro-box {
+  position: absolute; top: 0; z-index: 3;
+  left: calc(50% - var(--bw) / 2);
+  width: var(--bw); height: calc(var(--bw) * 1672 / 941);
+}
+.intro-box .pieces { z-index: 3; }
 
-/* stage reserves the envelope's own size + room for the bottom-right bunch */
+/* the envelope sits where it is in the image; perspective is set by main.js so the
+   3D fly-in and fall-away use the same camera as the reference */
 .env-stage {
-  position: relative;
-  width: calc(var(--u) * 75.8);
-  aspect-ratio: 713 / 487;
-  margin-top: calc(var(--u) * 15);
-  margin-bottom: calc(var(--u) * 26);
+  position: absolute; z-index: 4;
+  left: calc(130 * 100% / 941); top: calc(775 * 100% / 1672);
+  width: calc(713 * 100% / 941); height: calc(487 * 100% / 1672);
 }
-.env-fly { position: absolute; inset: 0; will-change: transform; opacity: 0; }
+.env-fly { position: absolute; inset: 0; will-change: transform; opacity: 0; transform-origin: 50% 50%; }
 .env-fly.landed { opacity: 1; }
-.env-float { position: absolute; inset: 0; }
-.env-float.floating { animation: envFloat 4.2s ease-in-out infinite; }
-@keyframes envFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--u) * -1.4)); } }
 
 .envelope {
   position: absolute; inset: 0;
@@ -232,50 +227,28 @@ button { font: inherit; color: inherit; }
     linear-gradient(180deg, rgba(120, 90, 130, .16), rgba(120, 90, 130, 0) 38%),
     url("../assets/web/lace-lavender.webp") center 30% / 170% auto,
     radial-gradient(120% 80% at 50% 0%, #f3e9f2 0%, var(--blush) 55%, #dccbe0 100%);
-  box-shadow: 0 calc(var(--u) * 2.6) calc(var(--u) * 5) rgba(110, 80, 100, .22), 0 1px 2px rgba(110, 80, 100, .25);
+  box-shadow: 0 calc(var(--bw) * .026) calc(var(--bw) * .05) rgba(110, 80, 100, .22), 0 1px 2px rgba(110, 80, 100, .25);
 }
 .env-back::before { /* cream border of the inside */
   content: ""; position: absolute; inset: 0; border-radius: 4px;
-  box-shadow: inset 0 0 0 calc(var(--u) * 1.2) #efe6df;
+  box-shadow: inset 0 0 0 calc(var(--bw) * .012) #efe6df;
 }
 
 .card-clip {
   position: absolute; left: 0; right: 0; bottom: 0; top: -2000%; /* only the bottom edge clips */
   overflow: hidden; z-index: 2; pointer-events: none;
 }
+/* the card is 57% of the envelope's width, as in the reference; it starts just inside */
 .card {
-  position: absolute; left: 9%; width: 82%;
+  position: absolute; left: 21.5%; width: 57%;
   bottom: 0;
-  aspect-ratio: 9 / 16;
-  transform: translateY(56%);
-  container-type: inline-size;
+  aspect-ratio: 1080 / 1920;
+  transform: translateY(36.7%);
   box-shadow: 0 2px 10px rgba(90, 60, 90, .18);
-  border-radius: 3px; overflow: hidden;
+  border-radius: 2px; overflow: hidden;
   will-change: transform;
 }
 .card img { width: 100%; height: 100%; object-fit: cover; }
-.card.free { box-shadow: 0 14px 40px rgba(90, 60, 90, .28), 0 2px 6px rgba(90, 60, 90, .15); }
-.card-text {
-  position: absolute; inset: 0;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: 16% 15% 14%;
-  color: var(--lav); text-align: center;
-}
-.card-text .ar { font-family: var(--arabic); font-weight: 700; font-size: calc(5.6 * var(--cw)); line-height: 1.9; margin-bottom: 4%; }
-.card-text .ct-caps {
-  font-family: var(--serif); font-weight: 600; text-transform: uppercase;
-  font-size: calc(3 * var(--cw)); letter-spacing: .2em; color: var(--taupe); margin-bottom: 7%;
-}
-.card-text .script { font-size: calc(11.5 * var(--cw)); }
-.card-text .ct-div { display: block; width: 34%; margin: 3% 0 4%; position: relative; height: 1px; background: currentColor; opacity: .6; }
-.card-text .ct-div i { position: absolute; left: 50%; top: 50%; width: calc(2.4 * var(--cw)); height: calc(2.4 * var(--cw)); background: currentColor; transform: translate(-50%, -50%) rotate(45deg); }
-.card-text .ct-event { margin: 9% 0 2%; color: var(--lav); letter-spacing: .26em; }
-.card-text .ct-date { font-family: var(--serif); font-weight: 600; font-size: calc(3.4 * var(--cw)); letter-spacing: .18em; color: var(--taupe); }
-.card-clone { bottom: auto !important; aspect-ratio: auto !important; transform-origin: 0 0; will-change: transform, opacity; }
-.bloom {
-  position: absolute; border-radius: 50%; pointer-events: none; will-change: transform, opacity;
-  background: radial-gradient(circle, #fffdfb 0%, #fdf8f5 38%, #f8f0ed 58%, rgba(248, 240, 237, 0) 71%);
-}
 
 .env-pocket { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .env-pocket svg { width: 100%; height: 100%; display: block; overflow: visible; }
@@ -319,12 +292,13 @@ button { font: inherit; color: inherit; }
     url("../assets/web/lace-lavender.webp") center 60% / 170% auto,
     radial-gradient(90% 120% at 50% 0%, #f2e7f1, var(--blush) 60%, #d9c6dd);
 }
-
+/* the wax seal sits on the flap's tip and rides up with it (hidden once it faces away) */
 .seal {
   position: absolute; z-index: 5;
-  left: 50%; top: 58.5%;
+  left: 50%; top: 95%;
   width: 17%; aspect-ratio: 1;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) translateZ(1px);
+  -webkit-backface-visibility: hidden; backface-visibility: hidden;
   filter: drop-shadow(0 2px 3px rgba(90, 60, 100, .35));
 }
 .seal svg { width: 100%; height: 100%; display: block; overflow: visible; }
@@ -332,8 +306,9 @@ button { font: inherit; color: inherit; }
 .env-flowers { z-index: 4; }
 
 .tap-hint {
-  margin-top: calc(var(--u) * -4);
-  font-family: var(--serif); font-weight: 600; font-size: calc(var(--u) * 3.4);
+  position: absolute; left: 0; right: 0; top: calc(1556 * 100% / 1672); margin: 0;
+  text-align: center;
+  font-family: var(--serif); font-weight: 600; font-size: calc(var(--bw) * .034);
   letter-spacing: .32em; text-transform: uppercase; color: var(--lav);
   opacity: 0; transition: opacity 1s ease;
   pointer-events: none;
@@ -342,19 +317,69 @@ button { font: inherit; color: inherit; }
 .tap-hint span { display: inline-block; animation: hintPulse 2s ease-in-out infinite; }
 @keyframes hintPulse { 0%, 100% { opacity: .45; transform: scale(.97); } 50% { opacity: 1; transform: scale(1.03); } }
 
+/* the card's flight from the envelope to the page happens on this fixed layer */
 #grow-layer {
   position: fixed; top: 0; z-index: 45; pointer-events: none;
   left: calc(50% - var(--col) / 2); width: var(--col); height: 100vh; height: 100svh;
   overflow: hidden; display: none;
 }
 #grow-layer.on { display: block; }
-#grow-layer img { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform, opacity; }
+.flight-card {
+  position: absolute; left: 0; width: 100%;
+  aspect-ratio: 1080 / 1920;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+  -webkit-backface-visibility: hidden; backface-visibility: hidden;
+}
+.flight-card img { display: block; width: 100%; height: 100%; }
+.bloom {
+  position: absolute; border-radius: 50%; pointer-events: none; will-change: transform, opacity;
+  background: radial-gradient(circle, #fffdfb 0%, #fdf8f5 38%, #f8f0ed 58%, rgba(248, 240, 237, 0) 71%);
+}
+
+/* ------------------------------------------------- lettering pieces + image-shaped sections */
+/* lettering is cut from the original artwork and placed by main.js at its image position */
+.pieces, .s2-content { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.piece { position: absolute; display: block; }
+.piece img, .piece picture, .piece .w { display: block; width: 100%; height: 100%; }
+.piece img { max-width: none; user-select: none; -webkit-user-drag: none; }
+/* coming from the 'grow' card the invitation text is already on the card, so it simply stays */
+.pieces.instant .piece, .pieces.instant .piece .w,
+.s2-content.instant .piece, .s2-content.instant .piece .w { transition: none !important; }
+.piece.mono { opacity: 0; transform: translateY(6px); transition: opacity 1.2s ease .3s, transform 1.2s var(--ease-out) .3s; }
+.piece.mono.show { opacity: 1; transform: none; }
+.piece.shimmer::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(100deg, rgba(255, 250, 235, 0) 35%, rgba(255, 250, 235, .95) 50%, rgba(255, 250, 235, 0) 65%);
+  background-size: 260% 100%;
+  -webkit-mask: var(--img) center / 100% 100% no-repeat; mask: var(--img) center / 100% 100% no-repeat;
+  animation: shimmer 2.6s ease-in-out 2;
+}
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -60% 0; } }
+.sr-only {
+  position: absolute !important; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+
+/* a section shaped like its image: --W x --H image pixels, scaled to the column width */
+.box { min-height: 0; aspect-ratio: var(--W) / var(--H); }
+@supports not (aspect-ratio: 1 / 1) { .box { height: calc(var(--col) * var(--H) / var(--W)); } }
+.box .at {
+  position: absolute; z-index: 4;
+  left: calc(var(--x) * 100% / var(--W));
+  top: calc(var(--y) * 100% / var(--H));
+  width: calc(var(--w) * 100% / var(--W));
+}
+[data-place], [data-place-text] { position: absolute; }
+.lace { pointer-events: none; z-index: 2; }
+.lace img { display: block; width: 100%; height: 100%; }
+.lace-front { z-index: 5; }
 
 /* =====================================================================
    SECTION 2 · invitation
    ===================================================================== */
 /* Section 2 keeps the invitation's own 9:16 shape, so the whole frame shows exactly as in
-   the image (never cropped or zoomed); each text block is placed at its image coordinates */
+   the image (never cropped or zoomed) */
 .s2 { background: #f6eeec; min-height: 0; aspect-ratio: 1080 / 1920; }
 @supports not (aspect-ratio: 1 / 1) { .s2 { height: calc(var(--col) * 1920 / 1080); } }
 .art { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; }
@@ -364,68 +389,20 @@ button { font: inherit; color: inherit; }
   background: linear-gradient(to bottom, rgba(251, 246, 242, 0), var(--paper));
   z-index: 1; pointer-events: none;
 }
-.s2-content { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
-.s2-content .piece { position: absolute; display: block; }
-.s2-content .piece img, .s2-content .piece picture, .s2-content .piece .w { display: block; width: 100%; height: 100%; }
-.s2-content .piece img { max-width: none; user-select: none; -webkit-user-drag: none; }
-/* coming from the 'grow' card the text is already on the card, so it simply stays */
-.s2-content.instant .piece, .s2-content.instant .piece .w { transition: none !important; }
-.sr-only {
-  position: absolute !important; width: 1px; height: 1px; overflow: hidden;
-  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
-}
 
 /* =====================================================================
    SECTION 3 · save the date
    ===================================================================== */
-.s3 { background: var(--paper); display: flex; flex-direction: column; align-items: center; }
-.s3-content { width: 100%; padding: calc(13 * var(--cq)) calc(7 * var(--cq)) 0; text-align: center; }
-.std-title { display: flex; flex-direction: column; align-items: center; }
-.std-title .l1 { font-size: calc(11.6 * var(--cq)); color: var(--lav); }
-.std-title .l2 { font-size: calc(9.4 * var(--cq)); color: var(--taupe); align-self: flex-end; margin-right: calc(14 * var(--cq)); margin-top: calc(-1.5 * var(--cq)); }
-
-.scratch-wrap {
-  position: relative; display: inline-block;
-  margin: calc(9 * var(--cq)) auto 0; padding: calc(2.2 * var(--cq)) calc(4 * var(--cq));
-  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
-}
-.the-date {
-  font-family: var(--serif); font-weight: 600; color: var(--taupe);
-  text-transform: uppercase; white-space: nowrap;
-  font-size: calc(7 * var(--cq)); letter-spacing: .02em; line-height: 1;
-}
-.the-date .dd { font-size: 1.45em; }
-.the-date sup { font-size: .42em; vertical-align: top; position: relative; top: .1em; letter-spacing: .04em; }
-.the-date .yy { margin-left: .25em; }
-.the-date.shimmer {
-  background: linear-gradient(100deg, var(--taupe) 0%, var(--taupe) 38%, #e9dcc0 50%, var(--taupe) 62%, var(--taupe) 100%);
-  background-size: 250% 100%;
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: shimmer 2.6s ease-in-out 2;
-}
-@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+.s3 { background: var(--paper); }
+.scratch-wrap { z-index: 5; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .scratch {
   position: absolute; inset: 0; width: 100%; height: 100%;
   touch-action: none; cursor: crosshair; border-radius: 10px;
   transition: opacity 1s ease;
 }
 .scratch.cleared { opacity: 0; pointer-events: none; }
-.monogram {
-  display: flex; flex-direction: column; align-items: center;
-  margin-top: calc(6 * var(--cq)); font-family: var(--serif); font-weight: 600; font-size: calc(3.7 * var(--cq)); letter-spacing: .1em; color: var(--lav);
-  opacity: 0; transform: translateY(6px); transition: opacity 1.2s ease .3s, transform 1.2s var(--ease-out) .3s;
-}
-.monogram.show { opacity: 1; transform: none; }
 
-.lace { display: block; width: 100%; pointer-events: none; position: relative; z-index: 2; }
-.lace img { width: 100%; height: auto; aspect-ratio: 1080 / 450; }
-.lace-white img { aspect-ratio: 1080 / 326; }
-.lace-band { margin-top: calc(5 * var(--cq)); }
-.lace-edge { position: absolute; left: 0; right: 0; }
-.lace-edge-bottom { bottom: calc(-17 * var(--cq)); -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%); mask-image: linear-gradient(to bottom, #000 55%, transparent 100%); }
-.lace-edge-top { top: calc(-17 * var(--cq)); -webkit-mask-image: linear-gradient(to top, #000 55%, transparent 100%); mask-image: linear-gradient(to top, #000 55%, transparent 100%); }
-
-.countdown { width: 100%; padding: calc(5 * var(--cq)) calc(6 * var(--cq)) calc(2 * var(--cq)); position: relative; z-index: 3; text-align: center; }
+.countdown { text-align: center; }
 .cd-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(3.2 * var(--cq)); }
 .cd-unit {
   position: relative;
@@ -451,24 +428,11 @@ button { font: inherit; color: inherit; }
 .cd-lab { margin-top: calc(1 * var(--cq)); font-family: var(--serif); font-weight: 600; font-size: calc(2.5 * var(--cq)); letter-spacing: .18em; text-transform: uppercase; color: var(--taupe); }
 .cd-done { font-size: calc(9 * var(--cq)); color: var(--lav); padding: calc(3 * var(--cq)) 0; }
 
-.days-away { font-size: calc(6.2 * var(--cq)); color: var(--lav); margin-top: calc(8 * var(--cq)); text-align: center; white-space: nowrap; }
-.s3 .credit-left { align-self: flex-start; margin: calc(5 * var(--cq)) 0 0 calc(14 * var(--cq)); position: relative; z-index: 3; }
-.s3 { padding-bottom: calc(28 * var(--cq)); }
-
 /* =====================================================================
    SECTION 4 · venue
    ===================================================================== */
 .s4 { background: var(--paper-4); }
-.s4-content {
-  min-height: var(--vh);
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: calc(30 * var(--cq)) calc(7 * var(--cq)) calc(34 * var(--cq)); text-align: center;
-}
-.chapter { display: flex; flex-direction: column; align-items: center; line-height: 1; }
-.chapter .the { font-size: calc(13 * var(--cq)); color: var(--taupe); align-self: flex-start; margin-left: calc(10 * var(--cq)); }
-.chapter .nc { font-size: calc(13.5 * var(--cq)); color: var(--lav); margin-top: calc(-5 * var(--cq)); margin-left: calc(10 * var(--cq)); }
-
-.medallion { position: relative; width: calc(70 * var(--cq)); margin-top: calc(4 * var(--cq)); aspect-ratio: 773 / 800; }
+.medallion { z-index: 3; }
 .medallion img { width: 100%; height: 100%; }
 .medallion .sweep {
   position: absolute; inset: 0; overflow: hidden; pointer-events: none;
@@ -492,20 +456,9 @@ button { font: inherit; color: inherit; }
 }
 @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0deg); } 45% { opacity: 1; transform: scale(1) rotate(20deg); } 60% { opacity: .2; transform: scale(.6) rotate(30deg); } }
 
-.venue-date {
-  position: relative; display: flex; align-items: flex-start; justify-content: center;
-  font-family: var(--script); line-height: 1; margin-top: calc(3 * var(--cq)); padding-left: calc(4 * var(--cq));
-}
-.vd-20 { font-size: calc(15 * var(--cq)); color: var(--taupe); }
-.vd-th { font-size: calc(7.4 * var(--cq)); color: var(--lav); margin: calc(-2.2 * var(--cq)) 0 0 calc(-.5 * var(--cq)); }
-.vd-dec { font-size: calc(13.6 * var(--cq)); color: var(--lav); margin: calc(5.2 * var(--cq)) 0 0 calc(-7.5 * var(--cq)); }
-.vd-yr { font-size: calc(6.6 * var(--cq)); color: var(--taupe); margin: calc(-.6 * var(--cq)) 0 0 calc(-.6 * var(--cq)); }
-.vd-time { font-size: calc(8.4 * var(--cq)); color: var(--taupe); margin-top: calc(1.5 * var(--cq)); }
-.venue-addr { font-size: calc(3.65 * var(--cq)); color: var(--lav); margin-top: calc(3 * var(--cq)); --ls: .045em; }
-
-.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(2.4 * var(--cq)); margin: calc(5 * var(--cq)) calc(-4 * var(--cq)) 0; position: relative; z-index: 5; }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(2.4 * var(--cq)); z-index: 6; }
 .btn {
-  display: inline-flex; align-items: center; gap: .55em;
+  display: inline-flex; align-items: center;
   min-height: 44px; padding: .5em .95em; gap: .45em;
   border: 1.2px solid var(--lav); border-radius: 999px;
   background: var(--cream); color: var(--lav);
@@ -535,37 +488,18 @@ button { font: inherit; color: inherit; }
 .cal-menu a:hover, .cal-menu a:focus-visible { background: var(--cream); outline: none; }
 @keyframes menuIn { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
-.credit-vertical {
-  position: absolute; left: calc(3.2 * var(--cq)); top: 50%; z-index: 3;
-  transform: translateY(-50%) rotate(-90deg); transform-origin: 50% 50%;
-  white-space: nowrap; width: 0; display: flex; justify-content: center;
-}
-
 /* =====================================================================
    SECTION 5 · closing
    ===================================================================== */
-.s5 { background: linear-gradient(to bottom, var(--paper-4) 0, var(--lilac) calc(30 * var(--cq))); display: flex; flex-direction: column; align-items: center; }
-.s5 .sec-bg { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 calc(30 * var(--cq))); mask-image: linear-gradient(to bottom, transparent 0, #000 calc(30 * var(--cq))); }
-.lace-white { width: 100%; }
-.lace-top-5 { margin-top: calc(10 * var(--cq)); z-index: 4; }
-.lace-bottom-5 { margin-top: auto; z-index: 2; }
-.sign-stage { position: relative; z-index: 3; width: calc(92 * var(--cq)); margin-top: calc(-10 * var(--cq)); }
-.sign { position: relative; width: 100%; aspect-ratio: 925 / 1048; transform-origin: 50% 0; }
-.sign.pending { opacity: 0; }
-.sign img { width: 100%; height: 100%; }
-.sign-text {
-  position: absolute; left: 8%; right: 8%; top: 20.5%; bottom: 8%;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  text-align: center; color: var(--lav-deep);
+.s5 { background: var(--lilac); }
+.s5::before { /* soft seam from the cream venue page into the lilac */
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6%; z-index: 1;
+  background: linear-gradient(to bottom, var(--paper-4), rgba(237, 219, 231, 0));
+  pointer-events: none;
 }
-.sg { font-size: calc(9.6 * var(--cq)); line-height: 1.12; color: var(--lav); }
-.sg-ar { font-size: calc(6.4 * var(--cq)); font-weight: 700; color: var(--lav); line-height: 1.5; margin-top: calc(1 * var(--cq)); }
-.sg-quote { font-size: calc(5.9 * var(--cq)); color: var(--lav); }
-.sg-div { width: calc(32 * var(--cq)); height: calc(3 * var(--cq)); margin: calc(3 * var(--cq)) auto calc(2.4 * var(--cq)); color: var(--lav); }
-.sg-await { font-size: calc(3.2 * var(--cq)); font-weight: 600; color: var(--lav); --ls: .3em; }
-.sg-await { letter-spacing: .3em; }
-.sg-fam { margin-top: calc(2.6 * var(--cq)); }
-.s5 .credit-left { align-self: flex-start; margin: calc(7 * var(--cq)) 0 calc(2 * var(--cq)) calc(14 * var(--cq)); position: relative; z-index: 3; }
+.sign { z-index: 3; transform-origin: 50% 0; }
+.sign.pending { opacity: 0; }
+.sign > picture img { display: block; width: 100%; height: 100%; }
 
 /* ------------------------------------------------- music button */
 #music-btn {

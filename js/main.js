@@ -70,21 +70,56 @@ const OPEN_TRANSITION = 'grow';
   }
   $$('[data-seal]').forEach(function (s) { s.innerHTML = sealSVG(); });
 
-  /* Section 2 lettering: pieces cut from the original artwork, placed at their image positions */
-  var REVEAL = { caps: 'r-caps', script: 'r-script', fade: 'r-fade', glow: 'r-glow' };
+  /* ================================================================ lettering + placement */
+  // Lettering is cut from the original artwork (tools/prep_assets.py) and every piece, lace band,
+  // medallion and the sign is placed at its position in the image its section is shaped like.
+  var REVEAL = { caps: 'r-caps', script: 'r-script', fade: 'r-fade', glow: 'r-glow', draw: 'r-draw' };
+  function boxDims(el) {
+    var b = el.closest('[data-w]');
+    return { W: +b.getAttribute('data-w'), H: +b.getAttribute('data-h') };
+  }
+  function placeRect(el, x, y, w, h, W, H) {
+    el.style.left = (x / W * 100) + '%';
+    el.style.top = (y / H * 100) + '%';
+    el.style.width = (w / W * 100) + '%';
+    el.style.height = (h / H * 100) + '%';
+  }
+  function placeOf(ref) { var k = ref.split(':'); return ART[k[0]].place[k[1]]; }
+
+  var pieceBySrc = {};
   $$('[data-text-pieces]').forEach(function (box) {
-    var d = ART[box.getAttribute('data-text-pieces')];
+    var key = box.getAttribute('data-text-pieces'), d = ART[key];
+    var only = box.getAttribute('data-only'), frameRef = box.getAttribute('data-frame');
+    var fx = 0, fy = 0, W, H;
+    if (frameRef) { var f = placeOf(frameRef); fx = f[0]; fy = f[1]; W = f[2]; H = f[3]; }
+    else { var dims = boxDims(box); W = dims.W; H = dims.H; }
+    var n = 0;
     (d.text || []).forEach(function (t) {
+      var name = t.src.split('-').slice(1).join('-');
+      if (only && name !== only) return;
+      if (frameRef && (t.x < fx || t.y < fy || t.x + t.w > fx + W || t.y + t.h > fy + H)) return;
+      if (!only && !frameRef && box.parentElement.querySelector('[data-only="' + name + '"]')) return;
       var el = document.createElement('span');
-      el.className = 'piece rv ' + (REVEAL[t.kind] || 'r-fade');
-      el.style.left = (t.x / d.W * 100) + '%';
-      el.style.top = (t.y / d.H * 100) + '%';
-      el.style.width = (t.w / d.W * 100) + '%';
-      el.style.height = (t.h / d.H * 100) + '%';
-      el.innerHTML = '<picture><source srcset="assets/web/text-' + t.src + '.webp?v=3" type="image/webp">' +
-        '<img src="assets/web/text-' + t.src + '.png?v=3" alt="" decoding="async" draggable="false"></picture>';
+      el.className = 'piece' + (t.kind === 'static' ? '' : t.kind === 'mono' ? ' mono' : ' rv ' + (REVEAL[t.kind] || 'r-fade'));
+      el.setAttribute('data-src', t.src);
+      placeRect(el, t.x - fx, t.y - fy, t.w, t.h, W, H);
+      var url = 'assets/web/text-' + t.src;
+      el.style.setProperty('--img', 'url("' + url + '.png?v=3")');
+      el.innerHTML = '<picture><source srcset="' + url + '.webp?v=3" type="image/webp">' +
+        '<img src="' + url + '.png?v=3" alt="" decoding="async" draggable="false"></picture>';
+      if (key === 's1t') el.setAttribute('data-intro', ++n);
+      pieceBySrc[t.src] = { el: el, t: t };
       box.appendChild(el);
     });
+  });
+  $$('[data-place]').forEach(function (el) {
+    var r = placeOf(el.getAttribute('data-place')), dims = boxDims(el);
+    placeRect(el, r[0], r[1] + (+el.getAttribute('data-dy') || 0), r[2], r[3], dims.W, dims.H);
+  });
+  $$('[data-place-text]').forEach(function (el) {
+    var t = pieceBySrc[el.getAttribute('data-place-text')].t, dims = boxDims(el);
+    var pad = +el.getAttribute('data-pad') || 0;
+    placeRect(el, t.x - pad, t.y - pad, t.w + 2 * pad, t.h + 2 * pad, dims.W, dims.H);
   });
 
   /* hand-written sweep: wrap each script line's content in an inner span that carries the clip */
@@ -137,11 +172,11 @@ const OPEN_TRANSITION = 'grow';
       var fl = document.createElement('div');
       fl.className = 'fl fl-' + g;
       var st = fl.style;
-      if (key === 's1:tl') {            // relative to the column width (units of 941px source)
+      if (key === 's1:tl') {            // relative to the 941x1672 intro box
         st.left = (gx / 941 * 100) + '%';
+        st.top = (gy / 1672 * 100) + '%';
         st.width = (gw / 941 * 100) + '%';
-        st.top = 'calc(' + (gy / 941 * 100) + ' * var(--cq))';
-        st.height = 'calc(' + (gh / 941 * 100) + ' * var(--cq))';
+        st.height = (gh / 1672 * 100) + '%';
       } else if (sec === 's1') {        // relative to the envelope box
         var e = ART.s1.envelope, ew = e[2] - e[0], eh = e[3] - e[1];
         st.left = ((gx - e[0]) / ew * 100) + '%';
@@ -203,12 +238,17 @@ const OPEN_TRANSITION = 'grow';
   }
   layoutArt();
 
-  // design aid: ?align lays the original invitation over Section 2 to check text placement
+  // design aid: ?align lays each original image over its section to check placement
   if (params.has('align')) {
-    var ov = new Image();
-    ov.src = 'assets/originals/02-invitation.jpg';
-    ov.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;opacity:.45;z-index:9;pointer-events:none;mix-blend-mode:multiply';
-    $('.s2').appendChild(ov);
+    [['.intro-box', '01-envelope.png', 1672], ['.s2', '02-invitation.jpg', 1920], ['.s3', '03-save-the-date.jpg', 1920],
+     ['.s4', '04-venue.jpg', 1920], ['.s5', '05-closing.jpg', 1920]].forEach(function (a) {
+      var host = $(a[0]), ov = new Image();
+      var H = +(host.getAttribute('data-h') || 1920);
+      ov.src = 'assets/originals/' + a[1];
+      ov.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:' + (a[2] / H * 100) +
+        '%;opacity:.45;z-index:9;pointer-events:none;mix-blend-mode:multiply';
+      host.appendChild(ov);
+    });
   }
   window.addEventListener('resize', layoutArt, { passive: true });
   if ('ResizeObserver' in window) new ResizeObserver(layoutArt).observe($('.s2'));
@@ -235,41 +275,102 @@ const OPEN_TRANSITION = 'grow';
     ]);
   }
 
-  /* ================================================================ envelope */
-  var envFly = $('.env-fly'), envFloat = $('.env-float'), envelope = $('.envelope');
+  /* ================================================================ envelope
+     Choreography follows the reference render (rukhsati-invite.mp4 / EnvelopeAndCard.tsx):
+     3D fly-in -> tap -> seal pressed -> flap folds back -> card slides straight out ->
+     card lifts off towards the camera while the envelope swings away -> card settles
+     exactly onto the invitation page. Same keyframes, easing curves and camera. */
+  var envFly = $('.env-fly'), envStage = $('.env-stage'), envelope = $('.envelope');
   var flap = $('.env-flap'), seal = $('.seal'), card = $('.card'), hint = $('.tap-hint');
   var canOpen = false, opened = false;
 
-  function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
-  function easeOutBack(t) { var c1 = 1.35, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
-
-  function flyIn() {
-    envFly.classList.add('landed');
-    if (REDUCE || !envFly.animate) {
-      envFly.animate && envFly.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, fill: 'both' });
-      return sleep(700);
-    }
-    var r = envFly.getBoundingClientRect();
-    var vh = window.innerHeight;
-    var dx = -(r.right + 30);               // fully off-screen left
-    var dy = vh - r.top + 40;               // fully below the screen
-    var frames = [], N = 48, flight = 0.72;
-    for (var i = 0; i <= N; i++) {
-      var t = i / N;
-      var f = Math.min(1, t / flight);
-      var x = dx * (1 - easeOutCubic(f));
-      var y = dy * (1 - easeOutBack(Math.min(1, f * 1.04)));
-      var rot = -25 * (1 - easeOutBack(f));
-      if (t > flight) {                       // soft bounce after landing
-        var tau = (t - flight) * 1.6;
-        y += 7 * Math.exp(-7 * tau) * Math.sin(17 * tau);
-        rot += 0.8 * Math.exp(-6 * tau) * Math.sin(15 * tau);
+  function bezier(p1x, p1y, p2x, p2y) {
+    function A(a1, a2) { return 1 - 3 * a2 + 3 * a1; }
+    function B(a1, a2) { return 3 * a2 - 6 * a1; }
+    function Cc(a1) { return 3 * a1; }
+    function at(t, a1, a2) { return ((A(a1, a2) * t + B(a1, a2)) * t + Cc(a1)) * t; }
+    function slope(t, a1, a2) { return 3 * A(a1, a2) * t * t + 2 * B(a1, a2) * t + Cc(a1); }
+    return function (x) {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      var t = x;
+      for (var i = 0; i < 8; i++) {
+        var sl = slope(t, p1x, p2x);
+        if (Math.abs(sl) < 1e-6) break;
+        t -= (at(t, p1x, p2x) - x) / sl;
       }
-      frames.push({ transform: 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) rotate(' + rot.toFixed(2) + 'deg)' });
-    }
-    frames[N] = { transform: 'translate(0px,0px) rotate(0deg)' };
-    var anim = envFly.animate(frames, { duration: 1600, easing: 'linear', fill: 'both' });
-    return anim.finished.then(function () { anim.cancel(); });
+      return at(Math.min(1, Math.max(0, t)), p1y, p2y);
+    };
+  }
+  var easeInOut = bezier(0.45, 0, 0.25, 1), easeOut = bezier(0.16, 1, 0.3, 1), easeIn = bezier(0.5, 0, 0.75, 0);
+  function clamp01(x) { return Math.min(1, Math.max(0, x)); }
+  function prog(t, a, b, e) { return (e || easeInOut)(clamp01((t - a) / (b - a))); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  var KEYS = ['x', 'y', 'z', 'rx', 'ry', 'rz', 's'];
+  function P(x, y, z, rx, ry, rz, s) { return { x: x, y: y, z: z, rx: rx, ry: ry, rz: rz, s: s }; }
+  // cubic Hermite through keyframes; zero velocity at the ends, smooth through the middle
+  function pathAt(t, ks) {
+    var T0 = ks[0][0], T1 = ks[ks.length - 1][0];
+    if (t <= T0) return ks[0][1];
+    if (t >= T1) return ks[ks.length - 1][1];
+    var i = 0;
+    while (t > ks[i + 1][0]) i++;
+    var ta = ks[i][0], a = ks[i][1], tb = ks[i + 1][0], b = ks[i + 1][1];
+    var h = tb - ta, u = (t - ta) / h;
+    var h00 = 2 * u * u * u - 3 * u * u + 1, h10 = u * u * u - 2 * u * u + u;
+    var h01 = -2 * u * u * u + 3 * u * u, h11 = u * u * u - u * u;
+    var out = {};
+    KEYS.forEach(function (k) {
+      function tan(j) {
+        if (j === 0 || j === ks.length - 1) return 0;
+        return (ks[j + 1][1][k] - ks[j - 1][1][k]) / (ks[j + 1][0] - ks[j - 1][0]);
+      }
+      out[k] = h00 * a[k] + h10 * h * tan(i) + h01 * b[k] + h11 * h * tan(i + 1);
+    });
+    return out;
+  }
+  function css(p) {
+    return 'translate3d(' + p.x.toFixed(2) + 'px,' + p.y.toFixed(2) + 'px,' + p.z.toFixed(2) + 'px) rotateZ(' +
+      p.rz.toFixed(4) + 'rad) rotateX(' + p.rx.toFixed(4) + 'rad) rotateY(' + p.ry.toFixed(4) + 'rad) scale(' + p.s.toFixed(4) + ')';
+  }
+  // the reference works in a 1080-wide frame with y pointing up; convert to CSS pixels (y down)
+  function toCss(k) { return function (x, y, z, rx, ry, rz, s) { return P(x * k, -y * k, z * k, -rx, ry, -rz, s); }; }
+  function play(dur, fn) {
+    return new Promise(function (res) {
+      var t0 = null;
+      function f(now) {
+        if (t0 === null) t0 = now;
+        var t = Math.min((now - t0) / 1000, dur);
+        fn(t);
+        if (t < dur) requestAnimationFrame(f); else res();
+      }
+      requestAnimationFrame(f);
+    });
+  }
+  // camera for the envelope: same field of view as the reference (camera 2400 px from a 1920 frame)
+  function stageCamera() {
+    var k = $('.intro-box').offsetWidth / 1080;
+    var r = envStage.getBoundingClientRect();
+    envStage.style.perspective = (2400 * k) + 'px';
+    envStage.style.perspectiveOrigin = (window.innerWidth / 2 - r.left) + 'px ' + (window.innerHeight / 2 - r.top) + 'px';
+    return k;
+  }
+
+  async function flyIn() {
+    envFly.classList.add('landed');
+    if (REDUCE) { envFly.animate && envFly.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700 }); return sleep(700); }
+    var C = toCss(stageCamera());
+    var ks = [                              // poses relative to where the envelope lands
+      [0, C(-600, -930, 120, -0.8, 0.7, 0.95, 0.72)],
+      [0.87, C(-230, -400, 70, -0.55, 0.45, 0.62, 0.8)],
+      [1.29, C(-90, -230, 40, -0.36, 0.28, 0.4, 0.88)],
+      [1.89, C(12, -80, 14, -0.1, 0.06, 0.1, 0.97)],
+      [2.58, C(6, -6, 3, 0.03, -0.025, -0.03, 1.004)],
+      [3.0, P(0, 0, 0, 0, 0, 0, 1)]
+    ];
+    envFly.style.transform = css(ks[0][1]);
+    await play(3.0, function (t) { envFly.style.transform = css(pathAt(t, ks)); });
+    envFly.style.transform = '';
   }
 
   function revealIntroText() {
@@ -282,9 +383,8 @@ const OPEN_TRANSITION = 'grow';
 
   async function startIntro() {
     revealIntroText();
-    await sleep(REDUCE ? 300 : 1500);
+    await sleep(REDUCE ? 300 : 1700);
     await flyIn();
-    envFloat.classList.add('floating');
     canOpen = true;
     await sleep(250);
     hint.classList.add('show');
@@ -301,75 +401,38 @@ const OPEN_TRANSITION = 'grow';
     Music.start();
     hint.classList.remove('show');
     envelope.setAttribute('aria-disabled', 'true');
-    intro.classList.add('opening');          // names drift up and make room for the card
 
-    // 1. wax seal: press, sparkle burst, fade
+    // 1. the wax seal is pressed (sparkles), then rides up with the flap
     var c = centerOf(seal);
+    Sparkles.burst(c.x, c.y, { count: 18, pearls: 9, spread: 1 });
     if (seal.animate) {
       seal.animate([
-        { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },
-        { transform: 'translate(-50%,-50%) scale(.86)', opacity: 1, offset: .3 },
-        { transform: 'translate(-50%,-50%) scale(1.28)', opacity: 0 }
-      ], { duration: 520, easing: 'ease-out', fill: 'forwards' });
-    } else { seal.style.opacity = 0; }
-    setTimeout(function () { Sparkles.burst(c.x, c.y, { count: 20, pearls: 10, spread: 1.1 }); }, 150);
-    await sleep(430);
-
-    // 2. flap opens in 3D, swapping behind the card halfway
-    envFloat.classList.remove('floating');
-    if (flap.animate) {
-      var flip = flap.animate([
-        { transform: 'rotateX(0deg)' },
-        { transform: 'rotateX(180deg)' }
-      ], { duration: REDUCE ? 10 : 850, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'forwards' });
-      setTimeout(function () { flap.classList.add('behind'); }, REDUCE ? 5 : 400);
-      await flip.finished;
-    } else { flap.style.transform = 'rotateX(180deg)'; flap.classList.add('behind'); }
-    flap.classList.add('behind');
-
-    // 3. card slides up out of the envelope (each step waits for the previous one to finish,
-    //    so the measurements below are always taken from where things really are)
-    if (card.animate) {
-      await card.animate([
-        { transform: 'translateY(56%)' },
-        { transform: 'translateY(-8%)' }
-      ], { duration: REDUCE ? 10 : 950, easing: 'cubic-bezier(.3,.7,.25,1)', fill: 'forwards' }).finished;
+        { transform: 'translate(-50%,-50%) translateZ(1px) scale(1)' },
+        { transform: 'translate(-50%,-50%) translateZ(1px) scale(.86)' },
+        { transform: 'translate(-50%,-50%) translateZ(1px) scale(1)' }
+      ], { duration: 350, easing: 'ease-in-out' });
     }
-    await sleep(REDUCE ? 20 : 150);
+    await sleep(250);
+
+    // 2. the flap hinges open and folds back past vertical (1.2 s)
+    await play(REDUCE ? 0.01 : 1.2, function (t) {
+      var a = 188 * easeInOut(t / 1.2);
+      flap.style.transform = 'rotateX(' + a.toFixed(2) + 'deg)';
+      if (a > 90) flap.classList.add('behind');
+    });
+    flap.classList.add('behind');
+    await sleep(REDUCE ? 0 : 400);
+
+    // 3. the card slides straight up, fully out of the envelope (1.5 s)
+    await play(REDUCE ? 0.01 : 1.5, function (t) {
+      var r = easeInOut(t / 1.5);
+      card.style.transform = 'translateY(' + lerp(36.7, -70.3, r).toFixed(3) + '%) rotate(' + (0.015 * Math.sin(r * Math.PI)).toFixed(4) + 'rad)';
+    });
 
     // 4. hand over to Section 2
     if (TRANSITION === 'fade') return fadeTransition();
-    await pullCardFree();
-    if (TRANSITION === 'bloom') await bloomTransition();
-    else await growTransition();
-  }
-
-  /* The envelope slides away below the screen while the card holds still and settles in
-     the centre, so it reads as the card being drawn out of the envelope. */
-  async function pullCardFree() {
-    var vh = window.innerHeight;
-    var r = card.getBoundingClientRect();
-    var drop = Math.round(vh - envFly.getBoundingClientRect().top + 60);
-    var lift = Math.round(vh * 0.5 - (r.top + r.height / 2));
-    var dur = REDUCE ? 10 : 1350, ease = 'cubic-bezier(.6,0,.25,1)';
-    card.classList.add('free');
-    card.animate([
-      { transform: 'translateY(-8%) scale(1)' },
-      { transform: 'translateY(calc(-8% + ' + (lift - drop) + 'px)) scale(1.05)' }
-    ], { duration: dur, easing: ease, fill: 'forwards' });
-    var envAnim = envFly.animate([
-      { transform: 'translateY(0px)' },
-      { transform: 'translateY(' + drop + 'px)' }   // no tilt: the card inside must not swing
-    ], { duration: dur, easing: ease, fill: 'forwards' });
-    await envAnim.finished;
-    // a soft shimmer around the freed card
-    var b = card.getBoundingClientRect();
-    [[0, .1], [1, .25], [0, .7], [1, .9], [.5, 0]].forEach(function (p, i) {
-      setTimeout(function () {
-        Sparkles.burst(b.left + b.width * p[0], b.top + b.height * p[1], { count: 5, pearls: 2, spread: .6, size: .8 });
-      }, i * 70);
-    });
-    await sleep(REDUCE ? 50 : 420);
+    if (TRANSITION === 'bloom') return bloomTransition();
+    return flightTransition();
   }
 
   envelope.addEventListener('click', openEnvelope);
@@ -380,55 +443,69 @@ const OPEN_TRANSITION = 'grow';
   intro.addEventListener('click', function (e) { if (!envelope.contains(e.target)) openEnvelope(); });
   intro.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
 
-  /* 'grow': the freed card (a copy of it, with its text) zooms until it is Section 2 */
-  async function growTransition() {
+  /* 'grow' (default): the card lifts off towards the camera with a tilt while the envelope swings
+     round and falls away, then the card straightens and settles exactly onto the invitation page */
+  async function flightTransition() {
     var layer = $('#grow-layer');
     window.scrollTo(0, 0);
     layoutArt();
-    var art = $('.s2 .art');
     layer.classList.add('on');
     var L = layer.getBoundingClientRect();
-    var a = art.getBoundingClientRect();
-    var r = card.getBoundingClientRect();
+    var Wc = L.width, vh = L.height, Hc = Wc * 1920 / 1080;
+    var kc = Wc / 1080, C = toCss(kc), Ce = toCss($('.intro-box').offsetWidth / 1080);
+    layer.style.perspective = (2400 * kc) + 'px';
+    layer.style.perspectiveOrigin = '50% 50%';
 
-    var clone = card.cloneNode(true);
-    clone.getAnimations && clone.getAnimations().forEach(function (an) { an.cancel(); });
-    clone.className = 'card card-clone';
-    clone.removeAttribute('style');
-    var s = clone.style;
-    s.left = (a.left - L.left) + 'px';
-    s.top = (a.top - L.top) + 'px';
-    s.width = a.width + 'px';
-    s.height = a.height + 'px';
-    s.setProperty('--cw', (a.width / 100) + 'px');
-    var from = 'translate(' + (r.left - a.left) + 'px,' + (r.top - a.top) + 'px) scale(' + (r.width / a.width) + ')';
-    s.transform = from;
-    layer.appendChild(clone);
-    var cimg = clone.querySelector('img');
-    if (cimg && cimg.decode) { try { await cimg.decode(); } catch (e) { /* ignore */ } }
+    var r = card.getBoundingClientRect();
+    var fc = document.createElement('div');
+    fc.className = 'flight-card';
+    fc.style.top = ((vh - Hc) / 2) + 'px';
+    var src = card.querySelector('img');
+    fc.innerHTML = '<img alt="" src="' + (src.currentSrc || src.src) + '">';
+    layer.appendChild(fc);
+    var fimg = fc.querySelector('img');
+    if (fimg.decode) { try { await fimg.decode(); } catch (e) { /* ignore */ } }
+
+    // the reference card is 2.3x taller than wide; keep its top edge where the reference has it
+    function K(x, y, z, rx, ry, rz, s) { var top = y + s * 2447 / 2; return C(x, top - s * 1891.6 / 2, z, rx, ry, rz, s); }
+    var ks = [
+      [0, P(r.left + r.width / 2 - (L.left + Wc / 2), r.top + r.height / 2 - (L.top + vh / 2), 0, 0, 0, 0, r.width / Wc)],
+      [0.63, K(110, 300, 150, -0.28, 0.3, -0.3, 0.5)],
+      [1.4, K(70, -330, 300, -0.5, 0.16, -0.2, 0.72)],
+      [2.39, K(30, -820, 160, -0.3, 0.05, -0.12, 0.92)],
+      [3.2, K(12, -760, 50, -0.12, 0, -0.07, 1)],
+      [4.2, P(0, Hc / 2 - vh / 2, 0, 0, 0, 0, 1)]   // top edge on the top of the page, full width
+    ];
+    fc.style.transform = css(ks[0][1]);
     card.style.visibility = 'hidden';
 
-    intro.classList.add('fade-out');
-    var grow = clone.animate([
-      { transform: from, boxShadow: '0 18px 50px rgba(90,60,90,.32)', borderRadius: '6px' },
-      { transform: 'translate(0px,0px) scale(1)', boxShadow: '0 0 0 rgba(90,60,90,0)', borderRadius: '0px' }
-    ], { duration: REDUCE ? 10 : 1450, easing: 'cubic-bezier(.7,0,.16,1)', fill: 'forwards' });
-    await grow.finished;
+    var faded = false;
+    await play(4.2, function (t) {
+      fc.style.transform = css(pathAt(t, ks));
+      var sh = 0.32 * clamp01((t - 0.2) / 1.2) * (1 - clamp01((t - 3.4) / 0.8));
+      fc.style.boxShadow = '0 ' + (30 * kc * 3).toFixed(1) + 'px ' + (70 * kc * 3).toFixed(1) + 'px rgba(60,35,50,' + sh.toFixed(3) + ')';
+      // the envelope swings round (we see its side) and falls back, down and left, out of frame
+      var e = easeIn(clamp01(t / 2.0)), back = prog(t, 0, 1.2, easeOut);
+      envFly.style.transform = css(Ce(lerp(0, -780, e), lerp(0, -900, e), lerp(0, -380, back),
+        lerp(0, -0.15, e), lerp(0, 1.25, prog(t, 0, 1.4)), lerp(0, 0.2, e), 1));
+      envFly.style.opacity = (1 - clamp01((t - 1.7) / 0.5)).toFixed(3);
+      if (t > 3.2 && !faded) { faded = true; intro.classList.add('fade-out'); }
+    });
 
-    // the card already carries the lettering, so Section 2's text is shown as it is
+    // landed exactly on the invitation page, which already carries the same lettering
     var s2c = $('.s2-content');
     s2c.classList.add('instant');
     $$('.rv', s2c).forEach(function (el) { el.classList.add('in'); });
     intro.classList.add('gone');
     unlock();
     requestAnimationFrame(function () { requestAnimationFrame(function () { s2c.classList.remove('instant'); }); });
-    var fade = clone.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, easing: 'ease', fill: 'forwards' });
+    var fade = fc.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, easing: 'ease', fill: 'forwards' });
     await fade.finished;
     layer.classList.remove('on');
     layer.innerHTML = '';
   }
 
-  /* 'bloom': a soft cream light opens out of the freed card and fills the screen,
+  /* 'bloom': a soft cream light opens out of the card and fills the screen,
      then clears to reveal Section 2 */
   async function bloomTransition() {
     var layer = $('#grow-layer');
@@ -444,8 +521,6 @@ const OPEN_TRANSITION = 'grow';
     glow.style.top = (c.y - L.top - size / 2) + 'px';
     layer.appendChild(glow);
     Sparkles.burst(c.x, c.y, { count: 16, pearls: 8, spread: 1.3 });
-    card.animate([{ transform: getComputedStyle(card).transform }, { transform: getComputedStyle(card).transform + ' scale(1.12)' }],
-      { duration: 1300, easing: 'ease-in', fill: 'forwards' });
     var open = glow.animate([
       { transform: 'scale(0.04)', opacity: 0 },
       { transform: 'scale(0.22)', opacity: 1, offset: 0.3 },
@@ -488,7 +563,7 @@ const OPEN_TRANSITION = 'grow';
   /* ---------------- scroll reveals */
   var STEP = 230;
   function startReveals() {
-    var targets = $$('#main .rv').filter(function (el) { return !el.closest('.sign-text'); });
+    var targets = $$('#main .rv').filter(function (el) { return !el.closest('.sign'); });
     if (!('IntersectionObserver' in window)) { targets.forEach(function (el) { el.classList.add('in'); }); return; }
     var io = new IntersectionObserver(function (entries) {
       var batch = entries.filter(function (e) { return e.isIntersecting; }).map(function (e) { return e.target; });
@@ -505,7 +580,7 @@ const OPEN_TRANSITION = 'grow';
     var signIO = new IntersectionObserver(function (entries) {
       if (entries.some(function (e) { return e.isIntersecting; })) { signIO.disconnect(); dropSign(); }
     }, { threshold: 0.2 });
-    signIO.observe($('.sign-stage'));
+    signIO.observe($('.sign'));
   }
 
   var sign = $('.sign');
@@ -548,7 +623,7 @@ const OPEN_TRANSITION = 'grow';
   function revealLines() {
     if (linesShown) return;
     linesShown = true;
-    var lines = $$('.sign-text .rv');
+    var lines = $$('.sign .rv');
     var step = 280;
     lines.forEach(function (el, i) { el.style.setProperty('--d', (i * step) + 'ms'); el.classList.add('in'); });
     setTimeout(function () { Sparkles.shower(REDUCE ? 12 : 52); }, lines.length * step + 1200);
@@ -589,7 +664,8 @@ const OPEN_TRANSITION = 'grow';
     if (scratchReady) return;
     scratchReady = true;
     var canvas = $('.scratch');
-    var dateEl = $('.the-date');
+    var dateEl = pieceBySrc['s3-date'].el;
+    var mono = pieceBySrc['s3-monogram'] && pieceBySrc['s3-monogram'].el;
     var webp = document.createElement('canvas').toDataURL('image/webp').indexOf('data:image/webp') === 0;
     new ScratchCard(canvas, {
       texture: 'assets/web/lace-lavender.' + (webp ? 'webp' : 'png'),
@@ -603,7 +679,7 @@ const OPEN_TRANSITION = 'grow';
           }, i * 90);
         });
         dateEl.classList.add('shimmer');
-        setTimeout(function () { $('.monogram').classList.add('show'); }, 400);
+        if (mono) setTimeout(function () { mono.classList.add('show'); }, 400);
       }
     });
   }

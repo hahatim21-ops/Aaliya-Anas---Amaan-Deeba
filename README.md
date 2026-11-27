@@ -16,9 +16,11 @@ Then open <http://localhost:8743>. These URL options help with testing:
 | `/?t=bloom` | the card is drawn out, then a soft cream light opens from it and clears to Section 2 |
 | `/?t=fade` | the envelope screen fades out and Section 2 fades in |
 | `/?skip` | skips the envelope (for testing only) |
-| `/?skip&align` | lays the original invitation image over Section 2 to check that the lettering lines up |
+| `/?skip&align` | lays each original image over its section to check that everything lines up |
 
-Section 2's lettering is cut from `02-invitation.jpg` (`assets/text/`) so it matches the artwork exactly. Re-cut it with `python tools/prep_assets.py --text`.
+Every section is shaped like its image and all lettering is cut from the original artwork (`assets/text/`), placed at its original position, so the page looks exactly like the designs. Re-cut it with `python tools/prep_assets.py --text`; positions are written to `js/art-data.js`.
+
+The envelope opening follows the reference render `rukhsati-invite.mp4` (same keyframes, easing curves and camera, ported from its `EnvelopeAndCard.tsx`): 3D fly-in, seal press, flap folds back, card slides straight out, then lifts off towards the camera while the envelope swings away, and settles exactly onto the invitation page.
 
 ## Hosting on Vercel
 
