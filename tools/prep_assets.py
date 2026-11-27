@@ -449,7 +449,7 @@ def s2_layout(info):
     return out
 
 
-def card_composite():
+def card_composite(with_text=False):
     import json
     data = json.loads((ROOT / "js" / "art-data.js").read_text().split("=", 1)[1].rstrip().rstrip(";"))
     base = Image.open(CLEAN / "02-bg.jpg").convert("RGBA")
@@ -457,7 +457,7 @@ def card_composite():
         im = Image.open(CUT / f"{part['src']}.png").convert("RGBA")
         im = im.resize((round(part["w"]), round(part["h"])), Image.LANCZOS)
         base.alpha_composite(im, (round(part["x"]), round(part["y"])))
-    for piece in data["s2"].get("text", []):
+    for piece in (data["s2"].get("text", []) if with_text else []):
         im = Image.open(TEXT / f"{piece['src']}.png").convert("RGBA")
         base.alpha_composite(im, (piece["x"], piece["y"]))
     return base
@@ -478,7 +478,7 @@ S2_TEXT = [  # name, box in 02-invitation.jpg pixels, reveal style
     ("request-1", (85, 700, 978, 743), "caps"),
     ("request-2", (92, 744, 968, 787), "caps"),
     ("request-3", (305, 787, 752, 830), "caps"),
-    ("aaliya", (115, 848, 566, 1032), "script"),
+    ("aaliya", (115, 848, 566, 1062), "script"),
     ("amp-1", (560, 988, 628, 1052), "fade"),
     ("anas", (588, 998, 1012, 1158), "script"),
     ("so-1", (594, 1160, 1012, 1203), "caps"),
@@ -524,7 +524,7 @@ def extract_text(sec, orig, plate, specs, excludes=()):
         zone[y0:y1, x0:x1] = 255
     # swashes and descenders (the y of Aaliya, the D of Deeba) reach past their boxes: look a
     # little wider; strokes are still handed to the box that holds their centre
-    zone = cv2.dilate(zone, np.ones((41, 41), np.uint8))
+    zone = cv2.dilate(zone, np.ones((81, 81), np.uint8))
     for x0, y0, x1, y1 in excludes:          # frame / flower bits that differ from the plate
         zone[y0:y1, x0:x1] = 0
     full = np.percentile(de[(zone > 0) & (de > 6)], 92)
@@ -740,8 +740,8 @@ def sections_data():
 
 
 def write_card():
-    # the card that slides out of the envelope is Section 2 exactly (frame, flowers and the
-    # original lettering), so the "grow" transition lands on the page with nothing changing
+    # the card that slides out of the envelope is Section 2's artwork (frame and flowers); once
+    # it has landed on the page, the invitation's lettering writes itself in
     im = card_composite().convert("RGB")
     save_img(im, WEB / "card-invitation.webp", quality=80, method=6)
     save_img(im, WEB / "card-invitation.jpg", quality=80, optimize=True, progressive=True)

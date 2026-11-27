@@ -105,9 +105,9 @@ const OPEN_TRANSITION = 'grow';
       el.setAttribute('data-src', t.src);
       placeRect(el, t.x - fx, t.y - fy, t.w, t.h, W, H);
       var url = 'assets/web/text-' + t.src;
-      el.style.setProperty('--img', 'url("' + url + '.png?v=4")');
-      el.innerHTML = '<picture><source srcset="' + url + '.webp?v=4" type="image/webp">' +
-        '<img src="' + url + '.png?v=4" alt="" decoding="async" draggable="false"></picture>';
+      el.style.setProperty('--img', 'url("' + url + '.png?v=5")');
+      el.innerHTML = '<picture><source srcset="' + url + '.webp?v=5" type="image/webp">' +
+        '<img src="' + url + '.png?v=5" alt="" decoding="async" draggable="false"></picture>';
       if (key === 's1t') el.setAttribute('data-intro', ++n);
       pieceBySrc[t.src] = { el: el, t: t };
       box.appendChild(el);
@@ -382,7 +382,7 @@ const OPEN_TRANSITION = 'grow';
   function revealIntroText() {
     $$('[data-intro]', intro).forEach(function (el) {
       var k = +el.getAttribute('data-intro');
-      el.style.setProperty('--d', ((k - 1) * 650) + 'ms');
+      el.style.setProperty('--d', ((k - 1) * 950) + 'ms');
       el.classList.add('in');
     });
   }
@@ -517,16 +517,13 @@ const OPEN_TRANSITION = 'grow';
       if (t > 3.2 && !faded) { faded = true; intro.classList.add('fade-out'); }
     });
 
-    // landed exactly on the invitation page, which already carries the same lettering
-    var s2c = $('.s2-content');
-    s2c.classList.add('instant');
-    $$('.rv', s2c).forEach(function (el) { el.classList.add('in'); });
+    // landed exactly on the invitation page: hand over to it, then (only now that the card is
+    // completely out and in position) its lettering writes itself in, line by line
     intro.classList.add('gone');
-    unlock();
-    requestAnimationFrame(function () { requestAnimationFrame(function () { s2c.classList.remove('instant'); }); });
-    var fade = fc.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, easing: 'ease', fill: 'forwards' });
+    var fade = fc.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: 'ease', fill: 'forwards' });
     await fade.finished;
     layer.classList.remove('on');
+    unlock();
     layer.innerHTML = '';
   }
 
@@ -586,7 +583,7 @@ const OPEN_TRANSITION = 'grow';
   }
 
   /* ---------------- scroll reveals */
-  var STEP = 230;
+  var STEP = 380;                          // gap between lines as they reveal
   function startReveals() {
     var targets = $$('#main .rv').filter(function (el) { return !el.closest('.sign'); });
     if (!('IntersectionObserver' in window)) { targets.forEach(function (el) { el.classList.add('in'); }); return; }
@@ -596,8 +593,10 @@ const OPEN_TRANSITION = 'grow';
       batch.forEach(function (el, i) {
         el.style.setProperty('--d', (i * STEP) + 'ms');
         el.classList.add('in');
+        penTrail(el, i * STEP);
         io.unobserve(el);
       });
+      if (batch.length) showScrollCue(batch.length * STEP + 2200);
     }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
     targets.forEach(function (el) { io.observe(el); });
 
@@ -649,14 +648,76 @@ const OPEN_TRANSITION = 'grow';
     if (linesShown) return;
     linesShown = true;
     var lines = $$('.sign .rv');
-    var step = 280;
-    lines.forEach(function (el, i) { el.style.setProperty('--d', (i * step) + 'ms'); el.classList.add('in'); });
+    var step = 420;
+    lines.forEach(function (el, i) { el.style.setProperty('--d', (i * step) + 'ms'); el.classList.add('in'); penTrail(el, i * step); });
     setTimeout(function () { Sparkles.shower(REDUCE ? 12 : 52); }, lines.length * step + 1200);
   }
 
+  /* a few tiny sparkles ride along the tip of the "pen" while a hand-written line writes in */
+  var WRITE_MS = 2600;                         // matches --wd in style.css
+  function penTrail(el, delay) {
+    if (REDUCE || !el.classList.contains('r-script')) return;
+    var t0 = performance.now() + delay, last = 0;
+    function tick(now) {
+      if (now < t0) { requestAnimationFrame(tick); return; }
+      var p = (now - t0) / WRITE_MS;
+      if (p >= 1) return;
+      if (now - last > 110) {
+        last = now;
+        var b = el.getBoundingClientRect();
+        if (b.bottom > 0 && b.top < window.innerHeight) {
+          var e = easeInOut(p);
+          Sparkles.burst(b.left + b.width * (e * 1.04 - 0.02), b.top + b.height * (0.35 + Math.random() * 0.35),
+            { count: 2, pearls: Math.random() < 0.4 ? 1 : 0, spread: 0.22, size: 0.55, max: 0.55 });
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /* gentle "scroll" cue once the invitation has written itself in; gone after the first scroll */
+  var cueShown = false;
+  function showScrollCue(after) {
+    if (cueShown || window.scrollY > 40) return;
+    cueShown = true;
+    var cue = $('#scroll-cue');
+    var t = setTimeout(function () { if (window.scrollY < 40) cue.classList.add('show'); }, after);
+    window.addEventListener('scroll', function hide() {
+      if (window.scrollY > 40) { clearTimeout(t); cue.classList.remove('show'); window.removeEventListener('scroll', hide); }
+    }, { passive: true });
+  }
+
+  /* smoother scrolling with a mouse wheel / trackpad: the page glides to where the wheel sends
+     it instead of jumping in steps. Touch screens keep their own natural momentum scrolling. */
+  function smoothWheel() {
+    if (REDUCE || !window.matchMedia('(pointer: fine)').matches) return;
+    var target = window.scrollY, current = target, running = false;
+    function step() {
+      current += (target - current) * 0.11;
+      if (Math.abs(target - current) < 0.5) { current = target; running = false; }
+      window.scrollTo(0, current);
+      if (running) requestAnimationFrame(step);
+    }
+    window.addEventListener('wheel', function (e) {
+      if (e.ctrlKey || html.classList.contains('is-locked')) return;
+      if (e.target.closest && e.target.closest('.cal-menu, .scratch')) return;
+      e.preventDefault();
+      var unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? window.innerHeight : 1;
+      var max = document.documentElement.scrollHeight - window.innerHeight;
+      if (!running) { current = window.scrollY; target = current; }
+      target = Math.max(0, Math.min(max, target + e.deltaY * unit));
+      if (!running) { running = true; requestAnimationFrame(step); }
+    }, { passive: false });
+    // keyboard, scrollbar or anchor jumps: follow them
+    window.addEventListener('scroll', function () { if (!running) { target = current = window.scrollY; } }, { passive: true });
+  }
+  smoothWheel();
+
   /* ---------------- parallax + scroll sparkles */
   function startScrollFx() {
-    var paraEls = $$('#main .fl[data-para]');
+    $$('#main .lace').forEach(function (el, i) { el.setAttribute('data-para', i % 2 ? '-0.035' : '0.035'); });
+    var paraEls = $$('#main .fl[data-para], #main .lace[data-para]');
     var lastY = window.scrollY, lastSpark = 0, ticking = false;
     function frame() {
       ticking = false;

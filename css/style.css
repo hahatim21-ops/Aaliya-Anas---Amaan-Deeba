@@ -106,31 +106,31 @@ button { font: inherit; color: inherit; }
 .content { position: relative; z-index: 3; }
 
 /* ------------------------------------------------- reveal system */
-.rv { opacity: 0; transition: opacity .9s ease var(--d, 0ms), transform 1.2s var(--ease-out) var(--d, 0ms); }
+.rv { opacity: 0; transition: opacity 1.4s ease var(--d, 0ms), transform 1.7s var(--ease-out) var(--d, 0ms); }
 .rv.in { opacity: 1; }
 
 /* the clip lives on an inner wrapper (.w, added by main.js) so IntersectionObserver
    still sees the outer element while its text is fully clipped */
-.r-script { display: inline-block; transition: opacity .35s ease var(--d, 0ms); }
+.r-script { display: inline-block; transition: opacity .6s ease var(--d, 0ms); }
 .r-script > .w {
   display: inline-block;
   clip-path: inset(-45% 101% -45% -12%);
   -webkit-clip-path: inset(-45% 101% -45% -12%);
-  transition: clip-path var(--wd, 1.7s) var(--ease-write) var(--d, 0ms),
-              -webkit-clip-path var(--wd, 1.7s) var(--ease-write) var(--d, 0ms);
+  transition: clip-path var(--wd, 2.6s) var(--ease-write) var(--d, 0ms),
+              -webkit-clip-path var(--wd, 2.6s) var(--ease-write) var(--d, 0ms);
 }
 .r-script.in > .w { clip-path: inset(-45% -12% -45% -12%); -webkit-clip-path: inset(-45% -12% -45% -12%); }
 
 .r-caps {
   transform: translateY(10px);
-  transition: opacity 1s ease var(--d, 0ms), transform 1.1s var(--ease-out) var(--d, 0ms);
+  transition: opacity 1.6s ease var(--d, 0ms), transform 1.8s var(--ease-out) var(--d, 0ms);
 }
 .r-caps.in { transform: none; }
 
 .r-fade { transform: translateY(8px); }
 .r-fade.in { transform: none; }
 
-.r-draw { transform: scaleX(0); transform-origin: 50% 50%; transition: transform 1.3s var(--ease-out) var(--d, 0ms), opacity .4s var(--d, 0ms); }
+.r-draw { transform: scaleX(0); transform-origin: 50% 50%; transition: transform 2s var(--ease-out) var(--d, 0ms), opacity .6s var(--d, 0ms); }
 .r-draw.in { transform: scaleX(1); }
 
 .r-scale { transform: scale(.92); transition: opacity 1.4s ease var(--d, 0ms), transform 1.8s var(--ease-out) var(--d, 0ms); }
@@ -503,6 +503,56 @@ button { font: inherit; color: inherit; }
 .sign.pending { opacity: 0; }
 .sign > picture img { display: block; width: 100%; height: 100%; }
 
+
+/* ------------------------------------------------- extra motion */
+/* a slow light shimmer travels along the lace bands now and then */
+.lace::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, .55) 50%, rgba(255, 255, 255, 0) 60%);
+  background-size: 300% 100%; background-position: 120% 0;
+  -webkit-mask: url("../assets/web/lace-lavender.webp") center / 100% 100% no-repeat;
+  mask: url("../assets/web/lace-lavender.webp") center / 100% 100% no-repeat;
+  animation: laceShine 9s ease-in-out 3s infinite;
+}
+.lace-white::after {
+  -webkit-mask-image: url("../assets/web/lace-white.webp"); mask-image: url("../assets/web/lace-white.webp");
+}
+@keyframes laceShine { 0% { background-position: 120% 0; } 40%, 100% { background-position: -20% 0; } }
+
+/* the countdown arches float gently, each a little out of step */
+.cd-unit { animation: archFloat 5.5s ease-in-out infinite; }
+.cd-unit:nth-child(2) { animation-delay: -1.4s; }
+.cd-unit:nth-child(3) { animation-delay: -2.8s; }
+.cd-unit:nth-child(4) { animation-delay: -4.1s; }
+@keyframes archFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(-.9 * var(--cq))); } }
+
+/* a soft shine passes over the buttons */
+.btn { position: relative; overflow: hidden; }
+.btn::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; pointer-events: none;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .8), rgba(255, 255, 255, 0));
+  transform: translateX(-160%) skewX(-18deg);
+  animation: btnShine 6s ease-in-out 2s infinite;
+}
+.cal .btn::after { animation-delay: 2.6s; }
+@keyframes btnShine { 0% { transform: translateX(-160%) skewX(-18deg); } 30%, 100% { transform: translateX(320%) skewX(-18deg); } }
+
+/* "scroll" cue after the invitation has written itself in */
+#scroll-cue {
+  position: fixed; z-index: 50; bottom: max(22px, env(safe-area-inset-bottom));
+  left: 50%; transform: translate(-50%, 10px);
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  font-family: var(--serif); font-weight: 600; font-size: 11px; letter-spacing: .32em; text-transform: uppercase;
+  color: var(--lav); opacity: 0; pointer-events: none;
+  transition: opacity .8s ease, transform .8s var(--ease-out);
+}
+#scroll-cue.show { opacity: .9; transform: translate(-50%, 0); }
+#scroll-cue i {
+  width: 14px; height: 14px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg); animation: cueBob 1.8s ease-in-out infinite;
+}
+@keyframes cueBob { 0%, 100% { transform: translateY(-3px) rotate(45deg); opacity: .5; } 50% { transform: translateY(4px) rotate(45deg); opacity: 1; } }
+
 /* ------------------------------------------------- music button */
 #music-btn {
   position: fixed; z-index: 55;
@@ -543,6 +593,7 @@ button { font: inherit; color: inherit; }
   .r-stroke { opacity: 0; transition: opacity 1s ease; }
   .r-stroke.in { opacity: 1; }
   .fl-sway, .fl .wis, .env-float.floating, .tap-hint span, .medallion .sweep::before,
-  .twinkles i, #music-btn.playing svg, #music-btn.playing::after, .loader-seal { animation: none !important; }
+  .twinkles i, #music-btn.playing svg, #music-btn.playing::after, .loader-seal,
+  .lace::after, .cd-unit, .btn::after, #scroll-cue i { animation: none !important; }
   .r-glow.in::after { animation: none; }
 }
