@@ -272,7 +272,12 @@ const OPEN_TRANSITION = 'grow';
     return Promise.race([
       Promise.all(imgs.map(whenImg).concat([fonts])),
       sleep(8000)
-    ]);
+    ]).then(function () {
+      // decode the full-size card for the lift-off now, not at the moment it is needed
+      var s = card.querySelector('img');
+      flightImg.src = s.currentSrc || s.src;
+      return flightImg.decode ? flightImg.decode().catch(function () {}) : null;
+    });
   }
 
   /* ================================================================ envelope
@@ -421,6 +426,7 @@ const OPEN_TRANSITION = 'grow';
       if (a > 90) flap.classList.add('behind');
     });
     flap.classList.add('behind');
+    if (TRANSITION === 'grow') prepareFlight();   // lay out the flying card while nothing else moves
     await sleep(REDUCE ? 0 : 400);
 
     // 3. the card slides straight up, fully out of the envelope (1.5 s)
@@ -443,6 +449,29 @@ const OPEN_TRANSITION = 'grow';
   intro.addEventListener('click', function (e) { if (!envelope.contains(e.target)) openEnvelope(); });
   intro.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
 
+  /* The flying copy of the card is built ahead of time (its image decoded during loading and
+     the element laid out, invisible, while the flap opens) so the hand-off from the card in
+     the envelope to the flying card happens on the very next frame, with no stall. */
+  var flightImg = new Image();
+  flightImg.alt = '';
+  flightImg.decoding = 'async';
+  var flightCard = null;
+  function prepareFlight() {
+    if (flightCard) return flightCard;
+    var layer = $('#grow-layer');
+    layer.classList.add('on');
+    var Wc = layer.getBoundingClientRect().width;
+    layer.style.perspective = (2400 * Wc / 1080) + 'px';
+    layer.style.perspectiveOrigin = '50% 50%';
+    flightCard = document.createElement('div');
+    flightCard.className = 'flight-card';
+    flightCard.style.opacity = '0';
+    flightCard.style.transform = 'translate3d(0,0,0) scale(.3)';
+    flightCard.appendChild(flightImg);
+    layer.appendChild(flightCard);
+    return flightCard;
+  }
+
   /* 'grow' (default): the card lifts off towards the camera with a tilt while the envelope swings
      round and falls away, then the card straightens and settles exactly onto the invitation page */
   async function flightTransition() {
@@ -457,14 +486,8 @@ const OPEN_TRANSITION = 'grow';
     layer.style.perspectiveOrigin = '50% 50%';
 
     var r = card.getBoundingClientRect();
-    var fc = document.createElement('div');
-    fc.className = 'flight-card';
+    var fc = prepareFlight();               // already built, decoded and composited: no hitch
     fc.style.top = ((vh - Hc) / 2) + 'px';
-    var src = card.querySelector('img');
-    fc.innerHTML = '<img alt="" src="' + (src.currentSrc || src.src) + '">';
-    layer.appendChild(fc);
-    var fimg = fc.querySelector('img');
-    if (fimg.decode) { try { await fimg.decode(); } catch (e) { /* ignore */ } }
 
     // the reference card is 2.3x taller than wide; keep its top edge where the reference has it
     function K(x, y, z, rx, ry, rz, s) { var top = y + s * 2447 / 2; return C(x, top - s * 1891.6 / 2, z, rx, ry, rz, s); }
@@ -477,6 +500,7 @@ const OPEN_TRANSITION = 'grow';
       [4.2, P(0, Hc / 2 - vh / 2, 0, 0, 0, 0, 1)]   // top edge on the top of the page, full width
     ];
     fc.style.transform = css(ks[0][1]);
+    fc.style.opacity = '1';
     card.style.visibility = 'hidden';
 
     var faded = false;
