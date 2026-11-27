@@ -16,6 +16,9 @@ Then open <http://localhost:8743>. These URL options help with testing:
 | `/?t=bloom` | the card is drawn out, then a soft cream light opens from it and clears to Section 2 |
 | `/?t=fade` | the envelope screen fades out and Section 2 fades in |
 | `/?skip` | skips the envelope (for testing only) |
+| `/?skip&align` | lays the original invitation image over Section 2 to check that the lettering lines up |
+
+Section 2's lettering is cut from `02-invitation.jpg` (`assets/text/`) so it matches the artwork exactly. Re-cut it with `python tools/prep_assets.py --text`.
 
 ## Hosting on Vercel
 

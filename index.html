@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#F8F3EF">
 <meta property="og:title" content="Aaliya &amp; Anas · Amaan &amp; Deeba">
 <meta property="og:description" content="Nikah &amp; Walima · 20th December 2026 · Kohinoor Marriage Lawn, Andheri West">
-<meta property="og:image" content="assets/web/card-invitation.jpg">
+<meta property="og:image" content="assets/web/card-invitation.jpg?v=3">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23B79BC9'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23ffffff' stroke-opacity='.55' stroke-width='2'/%3E%3C/svg%3E">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,9 +16,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 
 <link rel="preload" as="image" href="assets/web/01-bg.webp" type="image/webp">
-<link rel="preload" as="image" href="assets/web/card-invitation.webp" type="image/webp">
+<link rel="preload" as="image" href="assets/web/card-invitation.webp?v=3" type="image/webp">
 <link rel="preload" as="image" href="assets/web/s1-flower-tl.webp" type="image/webp">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
 
@@ -55,18 +55,9 @@
             <div class="card-clip">
               <div class="card">
                 <picture>
-                  <source srcset="assets/web/card-invitation.webp" type="image/webp">
-                  <img src="assets/web/card-invitation.jpg" alt="" decoding="async">
+                  <source srcset="assets/web/card-invitation.webp?v=3" type="image/webp">
+                  <img src="assets/web/card-invitation.jpg?v=3" alt="" decoding="async">
                 </picture>
-                <div class="card-text" aria-hidden="true">
-                  <span class="ar" lang="ar" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</span>
-                  <span class="ct-caps">Together with their families</span>
-                  <span class="script">Aaliya <span class="et">&amp;</span> Anas</span>
-                  <span class="ct-div"><i></i></span>
-                  <span class="script">Amaan <span class="et">&amp;</span> Deeba</span>
-                  <span class="ct-caps ct-event">Nikah &amp; Walima</span>
-                  <span class="ct-date">20 · 12 · 2026</span>
-                </div>
               </div>
             </div>
             <div class="env-pocket">
@@ -107,34 +98,15 @@
       </picture>
       <div class="flowers-anchor" data-flowers="s2:tl,br"></div>
     </div>
-    <div class="content s2-content">
-      <p class="bismillah rv r-glow" lang="ar" dir="rtl" data-text="بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
-      <div class="caps blessings">
-        <p class="rv r-caps">With the blessings of</p>
-        <p class="rv r-caps">Late Abdullah Latif &amp; Mrs Hajrabai Abdullah Latif</p>
-        <p class="rv r-caps">Late Arif Kapadia &amp; Mrs Farida Arif Kapadia</p>
-      </div>
-      <p class="hosts rv r-script">Mrs Mehjabeen &amp; Mr Javed Latif</p>
-      <p class="caps request rv r-caps">Cordially request the honour of your gracious presence at the Nikah and Walima ceremonies of their beloved children</p>
-
-      <div class="couple couple-1">
-        <span class="script nm nm-a rv r-script">Aaliya</span>
-        <span class="amp rv r-fade"><span class="et">&amp;</span></span>
-        <span class="script nm nm-b rv r-script">Anas</span>
-        <span class="caps parent rv r-caps">S/O Mrs Farhat &amp; Mr Ayaz Shaikh</span>
-      </div>
-      <div class="couple couple-2">
-        <span class="script nm nm-a rv r-script">Amaan</span>
-        <span class="amp rv r-fade"><span class="et">&amp;</span></span>
-        <span class="script nm nm-b rv r-script">Deeba</span>
-        <span class="caps parent rv r-caps">D/O Mrs Shaheen &amp; Mr Moien Batliwala</span>
-      </div>
-
-      <svg class="flourish rv r-stroke" viewBox="0 0 240 46" aria-hidden="true">
-        <path pathLength="1" d="M8 34 C34 36 52 32 70 30 C88 28 104 18 120 30 C136 42 152 44 168 36 C184 28 178 16 160 18 C142 20 132 36 120 30 C108 24 98 16 80 18 C62 20 56 34 74 38 C92 42 104 36 120 30 C150 30 190 32 232 30"/>
-        <path pathLength="1" d="M120 22 C114 16 108 9 113 5.5 C116.5 3 119.5 6 120 8 C120.5 6 123.5 3 127 5.5 C132 9 126 16 120 22Z"/>
-      </svg>
-      <p class="credit">@BESPOKEDESIGNS._</p>
+    <!-- the lettering is cut from 02-invitation.jpg (assets/text) and placed by main.js at its
+         original position, so it looks exactly like the artwork; the words stay here for screen readers -->
+    <div class="content s2-content" data-text-pieces="s2" aria-hidden="true"></div>
+    <div class="sr-only">
+      <p lang="ar">بسم الله الرحمن الرحيم</p>
+      <p>With the blessings of Late Abdullah Latif &amp; Mrs Hajrabai Abdullah Latif, Late Arif Kapadia &amp; Mrs Farida Arif Kapadia.</p>
+      <p>Mrs Mehjabeen &amp; Mr Javed Latif cordially request the honour of your gracious presence at the Nikah and Walima ceremonies of their beloved children</p>
+      <p>Aaliya &amp; Anas (S/O Mrs Farhat &amp; Mr Ayaz Shaikh)</p>
+      <p>Amaan &amp; Deeba (D/O Mrs Shaheen &amp; Mr Moien Batliwala)</p>
     </div>
   </section>
 
@@ -275,10 +247,10 @@
 </button>
 <audio id="bgm" src="assets/audio/love-story-piano.mp3" loop preload="auto"></audio>
 
-<script src="js/art-data.js"></script>
-<script src="js/sparkles.js"></script>
-<script src="js/scratch.js"></script>
-<script src="js/countdown.js"></script>
-<script src="js/main.js"></script>
+<script src="js/art-data.js?v=4"></script>
+<script src="js/sparkles.js?v=4"></script>
+<script src="js/scratch.js?v=4"></script>
+<script src="js/countdown.js?v=4"></script>
+<script src="js/main.js?v=4"></script>
 </body>
 </html>

@@ -416,11 +416,7 @@ def web_versions(max_w=1080):
         im.save(WEB / f"{p.stem}.webp", quality=86, method=6)
         im.save(WEB / f"{p.stem}.png", optimize=True)
         out.append(p.stem)
-    # the card that slides out of the envelope = section 2's artwork (frame + flowers, no text),
-    # so the "grow" transition lands exactly on section 2
-    im = card_composite().convert("RGB").resize((540, 960), Image.LANCZOS)
-    im.save(WEB / "card-invitation.webp", quality=82, method=6)
-    im.save(WEB / "card-invitation.jpg", quality=82, optimize=True, progressive=True)
+    write_card()
     # soft blurred desktop backdrop
     bd = Image.open(ORIG / "01-envelope.png").convert("RGB").resize((240, 427), Image.LANCZOS)
     bd.save(WEB / "backdrop.jpg", quality=70)
@@ -453,17 +449,131 @@ def s2_layout(info):
 
 def card_composite():
     import json
-    layout = json.loads((ROOT / "js" / "art-data.js").read_text().split("=", 1)[1].rstrip().rstrip(";"))["s2"]["parts"]
+    data = json.loads((ROOT / "js" / "art-data.js").read_text().split("=", 1)[1].rstrip().rstrip(";"))
     base = Image.open(CLEAN / "02-bg.jpg").convert("RGBA")
-    for part in layout:
+    for part in data["s2"]["parts"]:
         im = Image.open(CUT / f"{part['src']}.png").convert("RGBA")
         im = im.resize((round(part["w"]), round(part["h"])), Image.LANCZOS)
         base.alpha_composite(im, (round(part["x"]), round(part["y"])))
+    for piece in data["s2"].get("text", []):
+        im = Image.open(TEXT / f"{piece['src']}.png").convert("RGBA")
+        base.alpha_composite(im, (piece["x"], piece["y"]))
     return base
+
+
+# ============================================================================ text pieces
+# The invitation's lettering (calligraphic Bismillah, the exact serif caps and script names)
+# is cut straight out of the original artwork, one piece per line, so the page shows the
+# text exactly as designed while each line can still animate in on its own.
+TEXT = ROOT / "assets" / "text"
+S2_TEXT = [  # name, box in 02-invitation.jpg pixels, reveal style
+    ("bismillah", (340, 266, 742, 374), "glow"),
+    ("bless-1", (330, 392, 750, 431), "caps"),
+    ("bless-2", (205, 434, 878, 474), "caps"),
+    ("bless-3", (385, 477, 700, 519), "caps"),
+    ("bless-4", (135, 523, 950, 567), "caps"),
+    ("hosts", (185, 606, 892, 686), "script"),
+    ("request-1", (85, 700, 978, 743), "caps"),
+    ("request-2", (92, 744, 968, 787), "caps"),
+    ("request-3", (305, 787, 752, 830), "caps"),
+    ("aaliya", (115, 848, 566, 1032), "script"),
+    ("amp-1", (560, 988, 628, 1052), "fade"),
+    ("anas", (588, 998, 1012, 1158), "script"),
+    ("so-1", (594, 1160, 1012, 1203), "caps"),
+    ("so-2", (732, 1203, 878, 1242), "caps"),
+    ("amaan", (98, 1192, 506, 1338), "script"),
+    ("amp-2", (504, 1288, 586, 1362), "fade"),
+    ("deeba", (578, 1300, 935, 1432), "script"),
+    ("do-1", (412, 1434, 872, 1478), "caps"),
+    ("do-2", (548, 1477, 732, 1516), "caps"),
+    ("flourish", (418, 1543, 638, 1622), "script"),
+    ("credit", (322, 1640, 622, 1680), "fade"),
+]
+
+
+S2_TEXT_EXCLUDE = [
+    (330, 260, 352, 280),     # speck left of the Bismillah
+    (128, 540, 150, 570),     # speck left of the 4th blessings line
+    (972, 990, 1020, 1062),   # frame scroll beside "Anas"
+    (888, 1380, 1080, 1445),  # original corner flowers beside "Deeba"
+]
+
+
+def s2_text():
+    TEXT.mkdir(parents=True, exist_ok=True)
+    orig = load("02-invitation.jpg")
+    plate = cv2.imdecode(np.fromfile(str(CLEAN / "02-bg.jpg"), np.uint8), cv2.IMREAD_COLOR).astype(np.float32)
+    H, W = orig.shape[:2]
+    de = delta_e(orig, plate)
+    zone = np.zeros((H, W), np.uint8)
+    for _, (x0, y0, x1, y1), _ in S2_TEXT:
+        zone[y0:y1, x0:x1] = 255
+    for x0, y0, x1, y1 in S2_TEXT_EXCLUDE:   # frame / flower bits that differ from the plate
+        zone[y0:y1, x0:x1] = 0
+    full = np.percentile(de[(zone > 0) & (de > 6)], 92)
+    alpha = np.clip((de - 3.0) / (full * 0.9 - 3.0), 0, 1) * (zone > 0)
+    # every connected stroke goes to the box that holds its centre, so swashes that cross
+    # into a neighbouring box stay with their own word
+    ink = cv2.dilate((alpha > 0.12).astype(np.uint8), np.ones((3, 3), np.uint8))
+    n, lab, stats, cents = cv2.connectedComponentsWithStats(ink, 8)
+    owner = np.full(n, -1)
+    for i in range(1, n):
+        cx, cy = cents[i]
+        for k, (_, (x0, y0, x1, y1), _) in enumerate(S2_TEXT):
+            if x0 <= cx < x1 and y0 <= cy < y1:
+                owner[i] = k
+                break
+    fg = unpremultiply(orig, alpha, plate)
+    out = []
+    for k, (name, _, kind) in enumerate(S2_TEXT):
+        ids = np.where(owner == k)[0]
+        mask = np.isin(lab, ids)
+        mask = cv2.dilate(mask.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+        a = alpha * mask
+        ys, xs = np.where(a > 0.02)
+        if not len(xs):
+            continue
+        x0, y0 = max(xs.min() - 2, 0), max(ys.min() - 2, 0)
+        x1, y1 = min(xs.max() + 3, W), min(ys.max() + 3, H)
+        rgba = np.dstack([np.clip(fg[y0:y1, x0:x1, ::-1], 0, 255).astype(np.uint8),
+                          np.clip(a[y0:y1, x0:x1] * 255, 0, 255).astype(np.uint8)])
+        im = Image.fromarray(rgba, "RGBA")
+        src = f"s2-{name}"
+        im.save(TEXT / f"{src}.png", optimize=True)
+        im.save(WEB / f"text-{src}.webp", quality=90, method=6)
+        im.save(WEB / f"text-{src}.png", optimize=True)
+        out.append({"src": src, "kind": kind, "x": int(x0), "y": int(y0), "w": int(x1 - x0), "h": int(y1 - y0)})
+    return out
+
+
+def write_card():
+    # the card that slides out of the envelope is Section 2 exactly (frame, flowers and the
+    # original lettering), so the "grow" transition lands on the page with nothing changing
+    im = card_composite().convert("RGB")
+    im.save(WEB / "card-invitation.webp", quality=80, method=6)
+    im.save(WEB / "card-invitation.jpg", quality=80, optimize=True, progressive=True)
+
+
+def write_art_data(info):
+    import json
+    data = {
+        "s1": {"W": 941, "H": 1672, "envelope": [130, 775, 843, 1262], "parts": info},
+        "s2": {"W": 1080, "H": 1920, "parts": s2_layout(info), "text": s2_text()},
+    }
+    (ROOT / "js" / "art-data.js").write_text(
+        "/* generated by tools/prep_assets.py - cut-out positions in source-image pixels */\n"
+        "window.ART_DATA = " + json.dumps(data) + ";\n")
 
 
 if __name__ == "__main__":
     import json
+    import sys
+
+    if "--text" in sys.argv:          # quick re-run: only the text pieces + card
+        info = json.loads((ROOT / "tools" / "cutout-offsets.json").read_text())
+        write_art_data(info)
+        write_card()
+        sys.exit(0)
 
     image1()
     image2()
@@ -475,12 +585,6 @@ if __name__ == "__main__":
         "s1-flower-br", "s1-flower-br-wisteria",
     ])
     (ROOT / "tools" / "cutout-offsets.json").write_text(json.dumps(info, indent=2))
-    data = {
-        "s1": {"W": 941, "H": 1672, "envelope": [130, 775, 843, 1262], "parts": info},
-        "s2": {"W": 1080, "H": 1920, "parts": s2_layout(info)},
-    }
-    (ROOT / "js" / "art-data.js").write_text(
-        "/* generated by tools/prep_assets.py - cut-out positions in source-image pixels */\n"
-        "window.ART_DATA = " + json.dumps(data) + ";\n")
+    write_art_data(info)
     web_versions()
     print(json.dumps(info, indent=1))

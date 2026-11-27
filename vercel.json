@@ -4,11 +4,12 @@
   "headers": [
     {
       "source": "/assets/nikah-walima.ics",
-      "headers": [{ "key": "Content-Type", "value": "text/calendar; charset=utf-8" }]
-    },
-    {
-      "source": "/assets/web/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }]
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/calendar; charset=utf-8"
+        }
+      ]
     }
   ]
 }

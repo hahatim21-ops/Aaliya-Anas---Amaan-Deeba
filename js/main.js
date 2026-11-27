@@ -70,6 +70,23 @@ const OPEN_TRANSITION = 'grow';
   }
   $$('[data-seal]').forEach(function (s) { s.innerHTML = sealSVG(); });
 
+  /* Section 2 lettering: pieces cut from the original artwork, placed at their image positions */
+  var REVEAL = { caps: 'r-caps', script: 'r-script', fade: 'r-fade', glow: 'r-glow' };
+  $$('[data-text-pieces]').forEach(function (box) {
+    var d = ART[box.getAttribute('data-text-pieces')];
+    (d.text || []).forEach(function (t) {
+      var el = document.createElement('span');
+      el.className = 'piece rv ' + (REVEAL[t.kind] || 'r-fade');
+      el.style.left = (t.x / d.W * 100) + '%';
+      el.style.top = (t.y / d.H * 100) + '%';
+      el.style.width = (t.w / d.W * 100) + '%';
+      el.style.height = (t.h / d.H * 100) + '%';
+      el.innerHTML = '<picture><source srcset="assets/web/text-' + t.src + '.webp?v=3" type="image/webp">' +
+        '<img src="assets/web/text-' + t.src + '.png?v=3" alt="" decoding="async" draggable="false"></picture>';
+      box.appendChild(el);
+    });
+  });
+
   /* hand-written sweep: wrap each script line's content in an inner span that carries the clip */
   $$('.r-script').forEach(function (el) {
     var w = document.createElement('span');
@@ -123,8 +140,8 @@ const OPEN_TRANSITION = 'grow';
       if (key === 's1:tl') {            // relative to the column width (units of 941px source)
         st.left = (gx / 941 * 100) + '%';
         st.width = (gw / 941 * 100) + '%';
-        st.top = (gy / 941 * 100) + 'cqi';
-        st.height = (gh / 941 * 100) + 'cqi';
+        st.top = 'calc(' + (gy / 941 * 100) + ' * var(--cq))';
+        st.height = 'calc(' + (gh / 941 * 100) + ' * var(--cq))';
       } else if (sec === 's1') {        // relative to the envelope box
         var e = ART.s1.envelope, ew = e[2] - e[0], eh = e[3] - e[1];
         st.left = ((gx - e[0]) / ew * 100) + '%';
@@ -180,8 +197,19 @@ const OPEN_TRANSITION = 'grow';
       art.style.left = ((W - w) / 2) + 'px';
       art.style.top = ((H - h) / 2) + 'px';
     });
+    // the envelope card's text is sized in 1% of the card's own width
+    var cardEl = $('.card');
+    if (cardEl && cardEl.offsetWidth) cardEl.style.setProperty('--cw', (cardEl.offsetWidth / 100) + 'px');
   }
   layoutArt();
+
+  // design aid: ?align lays the original invitation over Section 2 to check text placement
+  if (params.has('align')) {
+    var ov = new Image();
+    ov.src = 'assets/originals/02-invitation.jpg';
+    ov.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;opacity:.45;z-index:9;pointer-events:none;mix-blend-mode:multiply';
+    $('.s2').appendChild(ov);
+  }
   window.addEventListener('resize', layoutArt, { passive: true });
   if ('ResizeObserver' in window) new ResizeObserver(layoutArt).observe($('.s2'));
 
@@ -288,24 +316,26 @@ const OPEN_TRANSITION = 'grow';
     await sleep(430);
 
     // 2. flap opens in 3D, swapping behind the card halfway
+    envFloat.classList.remove('floating');
     if (flap.animate) {
-      flap.animate([
+      var flip = flap.animate([
         { transform: 'rotateX(0deg)' },
         { transform: 'rotateX(180deg)' }
       ], { duration: REDUCE ? 10 : 850, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'forwards' });
-    } else { flap.style.transform = 'rotateX(180deg)'; }
-    setTimeout(function () { flap.classList.add('behind'); }, REDUCE ? 5 : 400);
-    envFloat.classList.remove('floating');
-    await sleep(REDUCE ? 50 : 820);
+      setTimeout(function () { flap.classList.add('behind'); }, REDUCE ? 5 : 400);
+      await flip.finished;
+    } else { flap.style.transform = 'rotateX(180deg)'; flap.classList.add('behind'); }
+    flap.classList.add('behind');
 
-    // 3. card peeks out of the envelope
+    // 3. card slides up out of the envelope (each step waits for the previous one to finish,
+    //    so the measurements below are always taken from where things really are)
     if (card.animate) {
-      card.animate([
+      await card.animate([
         { transform: 'translateY(56%)' },
         { transform: 'translateY(-8%)' }
-      ], { duration: REDUCE ? 10 : 950, easing: 'cubic-bezier(.3,.7,.25,1)', fill: 'forwards' });
+      ], { duration: REDUCE ? 10 : 950, easing: 'cubic-bezier(.3,.7,.25,1)', fill: 'forwards' }).finished;
     }
-    await sleep(REDUCE ? 50 : 1000);
+    await sleep(REDUCE ? 20 : 150);
 
     // 4. hand over to Section 2
     if (TRANSITION === 'fade') return fadeTransition();
@@ -328,8 +358,8 @@ const OPEN_TRANSITION = 'grow';
       { transform: 'translateY(calc(-8% + ' + (lift - drop) + 'px)) scale(1.05)' }
     ], { duration: dur, easing: ease, fill: 'forwards' });
     var envAnim = envFly.animate([
-      { transform: 'translateY(0px) rotate(0deg)' },
-      { transform: 'translateY(' + drop + 'px) rotate(4deg)' }
+      { transform: 'translateY(0px)' },
+      { transform: 'translateY(' + drop + 'px)' }   // no tilt: the card inside must not swing
     ], { duration: dur, easing: ease, fill: 'forwards' });
     await envAnim.finished;
     // a soft shimmer around the freed card
@@ -370,6 +400,7 @@ const OPEN_TRANSITION = 'grow';
     s.top = (a.top - L.top) + 'px';
     s.width = a.width + 'px';
     s.height = a.height + 'px';
+    s.setProperty('--cw', (a.width / 100) + 'px');
     var from = 'translate(' + (r.left - a.left) + 'px,' + (r.top - a.top) + 'px) scale(' + (r.width / a.width) + ')';
     s.transform = from;
     layer.appendChild(clone);
@@ -378,16 +409,19 @@ const OPEN_TRANSITION = 'grow';
     card.style.visibility = 'hidden';
 
     intro.classList.add('fade-out');
-    clone.querySelector('.card-text').animate([{ opacity: 1 }, { opacity: 0 }],
-      { duration: 520, delay: 120, easing: 'ease', fill: 'forwards' });
     var grow = clone.animate([
       { transform: from, boxShadow: '0 18px 50px rgba(90,60,90,.32)', borderRadius: '6px' },
       { transform: 'translate(0px,0px) scale(1)', boxShadow: '0 0 0 rgba(90,60,90,0)', borderRadius: '0px' }
     ], { duration: REDUCE ? 10 : 1450, easing: 'cubic-bezier(.7,0,.16,1)', fill: 'forwards' });
     await grow.finished;
 
+    // the card already carries the lettering, so Section 2's text is shown as it is
+    var s2c = $('.s2-content');
+    s2c.classList.add('instant');
+    $$('.rv', s2c).forEach(function (el) { el.classList.add('in'); });
     intro.classList.add('gone');
     unlock();
+    requestAnimationFrame(function () { requestAnimationFrame(function () { s2c.classList.remove('instant'); }); });
     var fade = clone.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, easing: 'ease', fill: 'forwards' });
     await fade.finished;
     layer.classList.remove('on');
