@@ -342,7 +342,9 @@ def image3():
 def image4():
     img = load("04-venue.jpg")
     paper = hex_bgr("#fbf4f1")
-    region = poly_mask(img.shape, [(160, 585), (920, 585), (920, 1375), (160, 1375)]).astype(np.float32) / 255
+    # the bottom ornament hangs below the frame (to ~y 1415) between the "20th" and "2026"
+    region = poly_mask(img.shape, [(160, 585), (920, 585), (920, 1380), (640, 1380), (640, 1430),
+                                   (440, 1430), (440, 1380), (160, 1380)]).astype(np.float32) / 255
     a = difference_matte(img, paper, 2.0, 7.0, region=region, close=15, holes=True)
     solid = largest_components((a > 0.3).astype(np.uint8) * 255, keep=1)
     a *= cv2.GaussianBlur(cv2.dilate(solid, np.ones((7, 7), np.uint8)).astype(np.float32) / 255, (0, 0), 1)
@@ -499,6 +501,18 @@ S2_TEXT_EXCLUDE = [
 ]
 
 
+def save_img(im, path, **kw):
+    """Save, retrying briefly: on Windows a file being served or previewed can be locked."""
+    import time
+    for i in range(20):
+        try:
+            im.save(path, **kw)
+            return
+        except OSError:
+            time.sleep(0.25)
+    im.save(path, **kw)
+
+
 def extract_text(sec, orig, plate, specs, excludes=()):
     """Cut each line of lettering out of an original image (difference against its text-free
     plate) and save it as its own transparent piece. Returns piece positions in image pixels."""
@@ -508,6 +522,9 @@ def extract_text(sec, orig, plate, specs, excludes=()):
     zone = np.zeros((H, W), np.uint8)
     for _, (x0, y0, x1, y1), _ in specs:
         zone[y0:y1, x0:x1] = 255
+    # swashes and descenders (the y of Aaliya, the D of Deeba) reach past their boxes: look a
+    # little wider; strokes are still handed to the box that holds their centre
+    zone = cv2.dilate(zone, np.ones((41, 41), np.uint8))
     for x0, y0, x1, y1 in excludes:          # frame / flower bits that differ from the plate
         zone[y0:y1, x0:x1] = 0
     full = np.percentile(de[(zone > 0) & (de > 6)], 92)
@@ -540,11 +557,27 @@ def extract_text(sec, orig, plate, specs, excludes=()):
         x1, y1 = min(xs.max() + 3, W), min(ys.max() + 3, H)
         rgba = np.dstack([np.clip(fg[y0:y1, x0:x1, ::-1], 0, 255).astype(np.uint8),
                           np.clip(a[y0:y1, x0:x1] * 255, 0, 255).astype(np.uint8)])
-        im = Image.fromarray(rgba, "RGBA")
         src = f"{sec}-{name}"
-        im.save(TEXT / f"{src}.png", optimize=True)
-        im.save(WEB / f"text-{src}.webp", quality=90, method=6)
-        im.save(WEB / f"text-{src}.png", optimize=True)
+        if src in EVEN_INK:
+            # the faded strokes barely differ from the paper, so measure them against their own
+            # local strength (full stroke width) instead of the strength of the whole image
+            c0, c1 = EVEN_INK[src]
+            X0, X1 = x0 + c0, min(x0 + c1, x1)
+            loc = de[y0:y1, X0:X1]
+            near = cv2.dilate(mask[y0:y1, X0:X1].astype(np.uint8), np.ones((9, 9), np.uint8)) > 0
+            pk = np.zeros(loc.shape[1], np.float32)
+            for cx in range(loc.shape[1]):             # each stroke against its own neighbourhood
+                w = loc[:, max(cx - 10, 0):cx + 11][near[:, max(cx - 10, 0):cx + 11]]
+                pk[cx] = np.percentile(w, 96) if len(w) else 10
+            pk = cv2.GaussianBlur(pk[None, :], (0, 0), 4)[0]
+            a_loc = np.clip((loc - 1.5) / np.maximum(pk * 0.8 - 1.5, 1.0)[None, :], 0, 1) * near
+            a_cur = rgba[:, c0:c0 + (X1 - X0), 3].astype(np.float32) / 255
+            rgba[:, c0:c0 + (X1 - X0), 3] = (np.maximum(a_cur, a_loc) * 255).astype(np.uint8)
+            rgba = even_ink(rgba, EVEN_INK[src])
+        im = Image.fromarray(rgba, "RGBA")
+        save_img(im, TEXT / f"{src}.png", optimize=True)
+        save_img(im, WEB / f"text-{src}.webp", quality=90, method=6)
+        save_img(im, WEB / f"text-{src}.png", optimize=True)
         out.append({"src": src, "kind": kind, "x": int(x0), "y": int(y0), "w": int(x1 - x0), "h": int(y1 - y0)})
     return out
 
@@ -592,21 +625,77 @@ S5_TEXT = [
     ("divider", (410, 1152, 680, 1196), "draw"),
     ("await", (180, 1218, 912, 1270), "caps"),
     ("families", (180, 1288, 918, 1420), "script"),
-    ("credit", (140, 1572, 500, 1620), "static"),
 ]
+# the credit sits on the lilac, away from the sign: cut on its own so its strength is its own
+S5_CREDIT = [("credit", (140, 1552, 500, 1622), "static")]
+
+# Lines whose ink is uneven in the artwork (the "b" and "a" of Deeba on the sign are printed
+# lighter): recolour the whole line in its main ink colour and strengthen the faded strokes.
+# value = (x0, x1) columns of the faded part, in the piece's own pixels
+EVEN_INK = {"s5-names-2": (185, 310)}
+
+
+def fix_faded_a():
+    """The last "a" of Deeba on the sign is printed very faintly. Replace it with the identical
+    script "a" that ends "Aaliya" on the line above (same font, size and exit stroke), placed
+    where the faded one is by matching their shapes."""
+    don = np.array(Image.open(TEXT / "s5-names-1.png").convert("RGBA")).astype(np.float32)
+    tgt = np.array(Image.open(TEXT / "s5-names-2.png").convert("RGBA")).astype(np.float32)
+    D = don[44:96, 246:301, 3] / 255                    # the "a" of Aaliya (with its exit stroke)
+    T = tgt[..., 3] / 255
+    sy0, sy1, sx0, sx1 = 20, min(108, tgt.shape[0]), 228, 322
+    res = cv2.matchTemplate(np.ascontiguousarray(T[sy0:sy1, sx0:sx1]), np.ascontiguousarray(D), cv2.TM_CCORR_NORMED)
+    _, _, _, loc = cv2.minMaxLoc(res)
+    ox, oy = sx0 + loc[0], sy0 + loc[1]
+    h, w = D.shape
+    h = min(h, tgt.shape[0] - oy)
+    region = T[oy:oy + h, ox:ox + w]
+    keep = np.where(region > 0.6, region, 0)          # keep only the solid parts of what was there
+    T[oy:oy + h, ox:ox + w] = np.maximum(keep, D[:h])
+    tgt[..., 3] = T * 255
+    tgt[..., :3] = np.median(don[..., :3][don[..., 3] > 220], axis=0)   # one even ink colour
+    im = Image.fromarray(np.clip(tgt, 0, 255).astype(np.uint8), "RGBA")
+    save_img(im, TEXT / "s5-names-2.png", optimize=True)
+    save_img(im, WEB / "text-s5-names-2.webp", quality=90, method=6)
+    save_img(im, WEB / "text-s5-names-2.png", optimize=True)
+    print("  replaced faded a at", ox, oy)
+
+
+def even_ink(rgba, cols):
+    arr = rgba.astype(np.float32)
+    a = arr[..., 3] / 255
+    x0, x1 = cols
+    outside = np.ones(a.shape, bool)
+    outside[:, x0:x1] = False
+    strong = (a > 0.85) & outside
+    ink = np.median(arr[..., :3][strong], axis=0)
+    ref = np.percentile(a[outside & (a > 0.05)], 97)
+    # column-by-column: each faded stroke is lifted to the strength of the rest of the word
+    gain = np.ones(a.shape[1], np.float32)
+    for x in range(x0, x1):
+        win = a[:, max(x - 8, 0):x + 9]
+        stroke = win[win > 0.04]
+        if len(stroke):
+            gain[x] = max(1.0, ref / max(np.percentile(stroke, 95), 0.15))
+    gain = cv2.GaussianBlur(gain[None, :], (0, 0), 5)[0]   # feathered so it blends in
+    a = np.clip(a * gain[None, :], 0, 1)
+    arr[..., :3] = ink
+    arr[..., 3] = a * 255
+    return np.clip(arr, 0, 255).astype(np.uint8)
 
 
 def plate05():
     """Image 5 with the lettering on the sign removed (the sign paper is smooth)."""
     img = load("05-closing.jpg")
     tm = ink_mask(img, [(170, 668, 925, 1425)], dl=5, dil=3)
+    tm[812:928, 378:516] = 255   # the faded "ba" of Deeba is too light to detect: clear it fully
     out = cv2.inpaint(np.clip(img, 0, 255).astype(np.uint8), tm, 6, cv2.INPAINT_TELEA).astype(np.float32)
     inner = poly_mask(img.shape, [(130, 660), (965, 660), (965, 1445), (130, 1445)])
     out = paper_fill(out, cv2.bitwise_and(tm, inner), feather=3)
     keep = np.zeros(img.shape[:2], bool)       # only the sign's text area differs from the original
     keep[668:1425, 170:925] = True
     out[~keep] = img[~keep]
-    out[1572:1620, 140:500] = read_clean("05-bg.jpg")[1572:1620, 140:500]   # credit on the lilac
+    out[1548:1626, 130:510] = read_clean("05-bg.jpg")[1548:1626, 130:510]   # credit on the lilac
     return out
 
 
@@ -631,6 +720,9 @@ def locate(cut_name, orig, rows=None, part=None):
 def sections_data():
     o1, o3, o4, o5 = (load(n) for n in ("01-envelope.png", "03-save-the-date.jpg", "04-venue.jpg", "05-closing.jpg"))
     lh = Image.open(CUT / "lace-lavender.png").height
+    p5 = plate05()
+    s5_text = extract_text("s5", o5, p5, S5_TEXT) + extract_text("s5", o5, p5, S5_CREDIT)
+    fix_faded_a()
     return {
         "s1t": {"W": 941, "H": 1672, "text": extract_text("s1", o1, read_clean("01-bg.jpg"), S1_TEXT)},
         "s3": {"W": 1080, "H": 1920, "text": extract_text("s3", o3, read_clean("03-bg.jpg"), S3_TEXT),
@@ -640,7 +732,7 @@ def sections_data():
                "place": {"lace-top": locate("lace-lavender", o4, (0, 420), (lh - 330, lh)),
                          "medallion": locate("medallion", o4, (520, 1480)),
                          "lace-bottom": locate("lace-lavender", o4, (1600, 1920), (0, 260))}},
-        "s5": {"W": 1080, "H": 1920, "text": extract_text("s5", o5, plate05(), S5_TEXT),
+        "s5": {"W": 1080, "H": 1920, "text": s5_text,
                "place": {"lace-top": locate("lace-white", o5, (60, 560)),
                          "sign": locate("sign", o5, (380, 1540)),
                          "lace-bottom": locate("lace-white", o5, (1480, 1920), (0, 260))}},
@@ -651,8 +743,8 @@ def write_card():
     # the card that slides out of the envelope is Section 2 exactly (frame, flowers and the
     # original lettering), so the "grow" transition lands on the page with nothing changing
     im = card_composite().convert("RGB")
-    im.save(WEB / "card-invitation.webp", quality=80, method=6)
-    im.save(WEB / "card-invitation.jpg", quality=80, optimize=True, progressive=True)
+    save_img(im, WEB / "card-invitation.webp", quality=80, method=6)
+    save_img(im, WEB / "card-invitation.jpg", quality=80, optimize=True, progressive=True)
 
 
 def write_art_data(info):

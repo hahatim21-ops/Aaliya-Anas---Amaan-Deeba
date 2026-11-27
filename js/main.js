@@ -76,7 +76,8 @@ const OPEN_TRANSITION = 'grow';
   var REVEAL = { caps: 'r-caps', script: 'r-script', fade: 'r-fade', glow: 'r-glow', draw: 'r-draw' };
   function boxDims(el) {
     var b = el.closest('[data-w]');
-    return { W: +b.getAttribute('data-w'), H: +b.getAttribute('data-h') };
+    // data-y0 crops the top of the image the section is shaped like
+    return { W: +b.getAttribute('data-w'), H: +b.getAttribute('data-h'), y0: +b.getAttribute('data-y0') || 0 };
   }
   function placeRect(el, x, y, w, h, W, H) {
     el.style.left = (x / W * 100) + '%';
@@ -92,7 +93,7 @@ const OPEN_TRANSITION = 'grow';
     var only = box.getAttribute('data-only'), frameRef = box.getAttribute('data-frame');
     var fx = 0, fy = 0, W, H;
     if (frameRef) { var f = placeOf(frameRef); fx = f[0]; fy = f[1]; W = f[2]; H = f[3]; }
-    else { var dims = boxDims(box); W = dims.W; H = dims.H; }
+    else { var dims = boxDims(box); W = dims.W; H = dims.H; fy = dims.y0; }
     var n = 0;
     (d.text || []).forEach(function (t) {
       var name = t.src.split('-').slice(1).join('-');
@@ -104,9 +105,9 @@ const OPEN_TRANSITION = 'grow';
       el.setAttribute('data-src', t.src);
       placeRect(el, t.x - fx, t.y - fy, t.w, t.h, W, H);
       var url = 'assets/web/text-' + t.src;
-      el.style.setProperty('--img', 'url("' + url + '.png?v=3")');
-      el.innerHTML = '<picture><source srcset="' + url + '.webp?v=3" type="image/webp">' +
-        '<img src="' + url + '.png?v=3" alt="" decoding="async" draggable="false"></picture>';
+      el.style.setProperty('--img', 'url("' + url + '.png?v=4")');
+      el.innerHTML = '<picture><source srcset="' + url + '.webp?v=4" type="image/webp">' +
+        '<img src="' + url + '.png?v=4" alt="" decoding="async" draggable="false"></picture>';
       if (key === 's1t') el.setAttribute('data-intro', ++n);
       pieceBySrc[t.src] = { el: el, t: t };
       box.appendChild(el);
@@ -114,12 +115,12 @@ const OPEN_TRANSITION = 'grow';
   });
   $$('[data-place]').forEach(function (el) {
     var r = placeOf(el.getAttribute('data-place')), dims = boxDims(el);
-    placeRect(el, r[0], r[1] + (+el.getAttribute('data-dy') || 0), r[2], r[3], dims.W, dims.H);
+    placeRect(el, r[0], r[1] - dims.y0 + (+el.getAttribute('data-dy') || 0), r[2], r[3], dims.W, dims.H);
   });
   $$('[data-place-text]').forEach(function (el) {
     var t = pieceBySrc[el.getAttribute('data-place-text')].t, dims = boxDims(el);
     var pad = +el.getAttribute('data-pad') || 0;
-    placeRect(el, t.x - pad, t.y - pad, t.w + 2 * pad, t.h + 2 * pad, dims.W, dims.H);
+    placeRect(el, t.x - pad, t.y - dims.y0 - pad, t.w + 2 * pad, t.h + 2 * pad, dims.W, dims.H);
   });
 
   /* hand-written sweep: wrap each script line's content in an inner span that carries the clip */
