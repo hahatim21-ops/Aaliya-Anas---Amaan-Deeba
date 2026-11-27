@@ -11,3 +11,6 @@ __pycache__/
 /04-venue.jpg.JPEG
 /05-closing.jpg.JPEG
 /love-story-piano.mp3.mp3
+
+.vercel
+.env*
