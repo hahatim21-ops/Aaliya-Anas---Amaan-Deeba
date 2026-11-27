@@ -1,0 +1,13 @@
+# local tooling
+.claude/
+.vercel/
+__pycache__/
+*.pyc
+
+# original uploads in the project root (copies live in assets/originals and assets/audio)
+/01-envelope.png.PNG
+/02-invitation.jpg.JPEG
+/03-save-the-date.jpg.JPEG
+/04-venue.jpg.JPEG
+/05-closing.jpg.JPEG
+/love-story-piano.mp3.mp3

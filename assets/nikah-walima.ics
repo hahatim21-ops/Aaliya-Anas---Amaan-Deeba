@@ -1,0 +1,22 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Aaliya Anas Amaan Deeba//Wedding Invitation//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:nikah-walima-20261220@aaliya-anas-amaan-deeba.invite
+DTSTAMP:20261127T000000Z
+DTSTART:20261220T150000Z
+DTEND:20261220T190000Z
+SUMMARY:Nikah & Walima\, Aaliya & Anas · Amaan & Deeba
+LOCATION:Kohinoor Marriage Lawn\, Veera Desai Road\, Andheri West\, Mumbai
+DESCRIPTION:Nikah and Walima ceremonies of Aaliya & Anas and Amaan & Deeba.
+  8:30 pm onwards. https://www.google.com/maps/search/?api=1&query=Kohinoor+
+ Marriage+Lawn+Veera+Desai+Road+Andheri+West+Mumbai
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Nikah & Walima tomorrow
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+END:VCALENDAR
